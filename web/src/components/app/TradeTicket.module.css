@@ -286,6 +286,7 @@
   color: var(--lav);
 }
 
+/* White, not green: green next to the blue button and payback box clashed. */
 .done {
-  color: var(--up);
+  color: var(--text);
 }

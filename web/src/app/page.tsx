@@ -1,6 +1,6 @@
-import { V3Landing } from "@/components/v3/V3Landing";
+import { Landing } from "@/components/landing/Landing";
 
-/** Landing page: the v3 design after datavendor.ai (made the main landing 2026-11-25). */
+/** Landing page: the sky look after elyx.design (2026-12-23). The v3 halftone landing is in components/v3. */
 export default function HomePage() {
-  return <V3Landing />;
+  return <Landing />;
 }
