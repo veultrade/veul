@@ -326,6 +326,33 @@
   border-color: var(--line-2);
 }
 
+.qrBox {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* White tile so phone cameras read it on the dark theme. */
+.qr {
+  flex: none;
+  width: 180px;
+  height: 180px;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 10px;
+}
+
+@media (max-width: 560px) {
+  .qrBox {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 /* My links */
 .links {
   display: grid;

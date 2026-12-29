@@ -367,9 +367,29 @@ function SendForm() {
   );
 }
 
+/** The link as a QR code, drawn in the browser (the key is in it, so it is never sent anywhere to be drawn). */
+function LinkQr({ url }: { url: string }) {
+  const [qr, setQr] = useState<{ url: string; src: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    // Loaded on demand in the browser only: the server render never needs it (its Node build reaches for fs).
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 1, width: 360, color: { dark: "#021020", light: "#ffffff" } }))
+      .then((src) => alive && setQr({ url, src }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  if (!qr || qr.url !== url) return <div className={styles.qr} aria-hidden="true" />;
+  // eslint-disable-next-line @next/next/no-img-element -- a data URL made on this page
+  return <img className={styles.qr} src={qr.src} alt="QR code of the gift link" width={180} height={180} />;
+}
+
 function LinkReady({ ready, onAnother }: { ready: Ready; onAnother: () => void }) {
   const text = `${ready.fromName ? `${ready.fromName} sent you` : "You got"} ${money(ready.usd)} of ${ready.stock.symbol} on Veul`;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const [showQr, setShowQr] = useState(false);
   return (
     <div className={styles.grid}>
       <div className={styles.panel}>
@@ -382,11 +402,21 @@ function LinkReady({ ready, onAnother }: { ready: Ready; onAnother: () => void }
           Only copy and the phone's own share sheet: "share to WhatsApp / Telegram / X" buttons put the whole link,
           key included, in those companies' web addresses, and a public post lets the first stranger claim it.
         */}
-        {canShare ? (
-          <div className={styles.share}>
+        <div className={styles.share}>
+          {canShare ? (
             <button type="button" onClick={() => navigator.share({ title: "A stock gift", text, url: ready.url }).catch(() => {})}>
               Share…
             </button>
+          ) : null}
+          <button type="button" aria-expanded={showQr} onClick={() => setShowQr((open) => !open)}>
+            {showQr ? "Hide QR code" : "Show QR code"}
+          </button>
+        </div>
+        {/* Hidden until asked for: a QR on screen can be photographed by anyone nearby, and it claims the gift. */}
+        {showQr ? (
+          <div className={styles.qrBox}>
+            <LinkQr url={ready.url} />
+            <p className={styles.fine}>For handing a gift over in person: they scan it with their phone camera. Anyone who scans it can claim it.</p>
           </div>
         ) : null}
         <p className={styles.fine}>
