@@ -10,7 +10,7 @@ import { ImageResponse } from "next/og";
 
 export const dynamic = "force-dynamic";
 
-export const alt = "Veul: get paid back in stocks";
+export const alt = "Veul: Swap. Earn. Own. The swap app that pays you back in stocks.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -39,8 +39,8 @@ export default function Image() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", fontSize: 104, letterSpacing: "-0.04em", lineHeight: 1 }}>Get paid back in stocks</div>
-          <div style={{ display: "flex", fontSize: 36, opacity: 0.9 }}>Swap any token on Robinhood Chain. 0.25% of every trade comes back as the stock you pick.</div>
+          <div style={{ display: "flex", fontSize: 104, letterSpacing: "-0.04em", lineHeight: 1 }}>Swap. Earn. Own.</div>
+          <div style={{ display: "flex", fontSize: 30, opacity: 0.9, whiteSpace: "nowrap" }}>The swap app on Robinhood Chain that pays you back in stocks.</div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 28 }}>

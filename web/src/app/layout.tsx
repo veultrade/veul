@@ -10,8 +10,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
-  title: "Veul · Get paid back in stocks",
-  description: "Veul swaps any token on Robinhood Chain through Uniswap. 0.25% of every trade comes back to you as the stock you pick.",
+  title: "Veul · Swap. Earn. Own.",
+  description: "Veul is the swap app on Robinhood Chain that pays you back in stocks. 0.25% of every trade comes back as the stock you pick.",
   metadataBase: new URL(SITE_URL),
   openGraph: { siteName: "Veul", type: "website" },
   twitter: { card: "summary_large_image" },

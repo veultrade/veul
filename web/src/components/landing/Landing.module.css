@@ -526,6 +526,43 @@
   animation: rise var(--reveal) var(--ease-out) backwards;
 }
 
+.heroMain {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 33rem;
+}
+
+/* The proof under each slogan word: the word in mono, the fact beside it. */
+.heroProof {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  animation: rise var(--reveal) var(--ease-out) 40ms backwards;
+}
+
+.heroProof div {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.heroProof dt {
+  color: #8aa6ff;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heroProof dd {
+  margin: 0;
+  color: var(--on-dark-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
 .heroStart {
   display: flex;
   flex-direction: column;
@@ -1480,6 +1517,7 @@
 @media (prefers-reduced-motion: reduce) {
   .news,
   .heroTitle,
+  .heroProof,
   .heroStart,
   .liveDot,
   .receiptTrack,

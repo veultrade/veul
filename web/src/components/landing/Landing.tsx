@@ -24,15 +24,16 @@ const FAQS = [
   { q: "Where does the payback come from?", a: "From the fee. Each swap pays 0.5%; half of that, 0.25% of the trade, is recorded for you and paid back every day." },
   { q: "Which stocks can I be paid back in?", a: "NVDA, SPY, TSLA and GOOGL at launch. You pick one, and you can change it at any time for your next trades." },
   { q: "When and how do I claim?", a: "From the day after your trade: paybacks are posted once a day. The claim pays your payback in USDG and swaps it into your stock in one transaction you sign, so the stock lands in your own wallet." },
-  { q: "Can I use Veul from the US?", a: "No. Stock tokens are not available to US persons, and Veul blocks the US and other restricted regions." },
+  { q: "Is there a limit per trade?", a: "For now, one trade can be at most 0.5 ETH, and one trade pays back at most 25 USDG (the payback on a $10,000 trade)." },
+  { q: "Can I use Veul from the US?", a: "No. Stock tokens are not offered to US persons, and our terms do not allow using Veul from the US or other restricted regions." },
   { q: "What are the risks?", a: "Memecoins can go to zero. Stock tokens follow their stocks, so they fall as well as rise, and their issuer can pause them. Nothing on Veul is financial advice." },
   { q: "Is there a Veul token?", a: "No. The product comes first. If a token ever comes, it will be announced here and on our X account, never in a DM." },
 ];
 
 const STEPS = [
   { title: "Swap any token", text: "Memecoins, ETH or stock tokens, through Uniswap pools on Robinhood Chain. You see the fee and the least you get before you sign.", prompt: "swap 0.25 ETH → NVDA" },
-  { title: "0.25% is set aside for you", text: "Half of the 0.5% fee is recorded as your payback once the swap is confirmed onchain. One trade earns up to 25 USDG.", prompt: "payback +$2.23 recorded" },
-  { title: "Claim it as stock, daily", text: "Paybacks are posted once a day. Claim them as USDG, or swapped into the stock you picked, in one transaction you sign.", prompt: "claim → 0.0123 NVDA" },
+  { title: "Earn 0.25% of the trade", text: "Half of the 0.5% fee is recorded as your payback once the swap is confirmed onchain. One trade earns up to 25 USDG.", prompt: "payback +$2.23 recorded" },
+  { title: "Own the stock", text: "Paybacks are posted once a day. Claim them as USDG, or swapped into the stock you picked, in one transaction you sign.", prompt: "claim → 0.0123 NVDA" },
 ];
 
 // Sample swaps for the rolling receipts in the first tile (0.25% of each volume).
@@ -75,13 +76,30 @@ export function Landing() {
 
           <div className={styles.container}>
             <Link href="/#how" className={styles.news}>
-              Paybacks are claimed daily
+              Live on Robinhood Chain
             </Link>
             <div className={styles.heroRow}>
-              <h1 className={styles.heroTitle}>Get paid back in stocks for every swap you make</h1>
+              {/* Three-word slogan; each word is proven by the line right under it (launch guide rule). */}
+              <div className={styles.heroMain}>
+                <h1 className={styles.heroTitle}>Swap. Earn. Own.</h1>
+                <dl className={styles.heroProof}>
+                  <div>
+                    <dt>Swap</dt>
+                    <dd>Any token, through Uniswap. You sign every trade.</dd>
+                  </div>
+                  <div>
+                    <dt>Earn</dt>
+                    <dd>0.25% of every trade, recorded for you onchain.</dd>
+                  </div>
+                  <div>
+                    <dt>Own</dt>
+                    <dd>Claimed daily as the stock you pick, into your own wallet.</dd>
+                  </div>
+                </dl>
+              </div>
               <div className={styles.heroStart}>
                 <p className={styles.heroLead}>
-                  Veul swaps any token on Robinhood Chain through Uniswap. 0.25% of every trade comes back to you as NVDA, SPY or the stock you pick.
+                  Veul is the swap app on Robinhood Chain that pays you back in stocks. Memecoins, ETH and stock tokens all earn.
                 </p>
                 <div className={styles.heroActions}>
                   <Button id="hero-cta" href={appUrl()} icon>
@@ -111,7 +129,7 @@ export function Landing() {
         <Reveal as="section" className={styles.sectionWhite} data-tone="light" id="estimate">
           <div className={styles.container}>
             <header className={`${styles.sectionHeader} ${styles.rise}`}>
-              <h2 className={styles.sectionTitle}>A swap that pays you back, every time</h2>
+              <h2 className={styles.sectionTitle}>Every swap earns you stock</h2>
               <p className={styles.lead}>
                 A swap fee is usually gone the moment you sign. Veul keeps half of it for you, records it onchain and pays it out as a stock token you own.
               </p>
@@ -231,7 +249,7 @@ export function Landing() {
           <div className={styles.container}>
             <header className={`${styles.sectionHeader} ${styles.rise}`}>
               <h2 className={styles.sectionTitle}>How it works</h2>
-              <p className={styles.lead}>Three steps, and only the first one is yours. The rest happens onchain.</p>
+              <p className={styles.lead}>Swap, earn, own. Only the first step is yours; the rest happens onchain.</p>
             </header>
             <ol className={styles.points}>
               {STEPS.map((step, index) => (
