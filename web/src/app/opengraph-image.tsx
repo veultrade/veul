@@ -2,8 +2,13 @@ import { ImageResponse } from "next/og";
 
 /**
  * The share card for veul.trade and every page under it (the app, terms, privacy); gift links have their own.
- * The landing's day sky, the wordmark and the promise. Static: built once, no data.
+ * The landing's day sky, the wordmark and the promise. No data.
+ *
+ * Rendered per request: OpenNext on Workers has no incremental cache configured here (open-next.config.ts), so a
+ * prerendered image route answers 404 in production. Gift images are dynamic already and work.
  */
+
+export const dynamic = "force-dynamic";
 
 export const alt = "Veul: get paid back in stocks";
 export const size = { width: 1200, height: 630 };
