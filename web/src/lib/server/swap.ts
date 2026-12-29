@@ -15,7 +15,7 @@ const MAX_PRICE_GAP = 0.15;
 /**
  * Real swaps (session 1.4, opened at launch L5). SWAP_OPEN "on" lets any wallet build a real transaction; otherwise only
  * wallets in SWAP_OWNERS may. Each trade is capped at SWAP_CAP_ETH (a wrangler var, 0.5 ETH for the first weeks,
- * decided 2026-12-29; the older MAX_REAL_SWAP_ETH secret is no longer read). Fees go to FEE_WALLET.
+ * decided 2026-12-29). Fees go to FEE_WALLET.
  * The server builds the router call and simulates it from the trader's wallet; the trader signs and sends it.
  */
 export type SwapConfig = { enabled: boolean; reason: string | null; maxEth: number };
