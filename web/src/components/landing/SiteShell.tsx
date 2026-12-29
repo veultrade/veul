@@ -14,11 +14,13 @@ import styles from "./Landing.module.css";
 
 export const GITHUB_URL = "https://github.com/veultrade/veul";
 export const CONTACT_EMAIL = "hello@veul.trade";
+export const X_HANDLE = "@veultrade";
+export const X_URL = "https://x.com/veultrade";
 
 const FOOTER_COLUMNS = [
   { title: "Product", links: [{ href: appUrl(), label: "Markets" }, { href: appUrl("/bag"), label: "Stock bag" }, { href: appUrl("/activity"), label: "Activity" }] },
   { title: "Learn", links: [{ href: "/#how", label: "How it works" }, { href: "/docs", label: "Docs" }, { href: "/#estimate", label: "Estimate" }, { href: "/#faq", label: "FAQ" }] },
-  { title: "Contact", links: [{ href: GITHUB_URL, label: "GitHub" }, { href: `mailto:${CONTACT_EMAIL}`, label: CONTACT_EMAIL }] },
+  { title: "Contact", links: [{ href: X_URL, label: `X ${X_HANDLE}` }, { href: GITHUB_URL, label: "GitHub" }, { href: `mailto:${CONTACT_EMAIL}`, label: CONTACT_EMAIL }] },
   { title: "Legal", links: [{ href: "/terms", label: "Terms of use" }, { href: "/privacy", label: "Privacy" }] },
 ];
 

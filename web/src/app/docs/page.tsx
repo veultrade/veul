@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { CONTACT_EMAIL, GITHUB_URL, SiteShell } from "@/components/landing/SiteShell";
+import { ArrowUpRight } from "lucide-react";
+import { CONTACT_EMAIL, GITHUB_URL, SiteShell, X_HANDLE, X_URL } from "@/components/landing/SiteShell";
 import { FAQS } from "@/components/landing/faqs";
 import { APP_URL, appUrl } from "@/lib/urls";
 import styles from "./docs.module.css";
@@ -184,11 +185,11 @@ export default function DocsPage() {
                   <code title={contract.address}>{short(contract.address)}</code>
                   <span className={styles.contractLinks}>
                     <a href={`${BLOCKSCOUT}/address/${contract.address}`} target="_blank" rel="noreferrer">
-                      Blockscout ↗
+                      Blockscout <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
                     </a>
                     {contract.source && (
                       <a href={contract.source} target="_blank" rel="noreferrer">
-                        Source ↗
+                        Source <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
                       </a>
                     )}
                   </span>
@@ -225,7 +226,8 @@ export default function DocsPage() {
           </section>
 
           <p className={styles.contact}>
-            Questions, or found a bug? Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+            Questions, or found a bug? Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or follow <a href={X_URL}>{X_HANDLE}</a> on X
+            for updates.
           </p>
         </article>
       </main>

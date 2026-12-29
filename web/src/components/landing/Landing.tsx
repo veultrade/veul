@@ -1,10 +1,11 @@
-import { EarnTabs } from "@/components/v3/EarnTabs";
+import { ArrowUpRight } from "lucide-react";
 import { appUrl } from "@/lib/urls";
 import { Estimator } from "./Estimator";
 import { FAQS } from "./faqs";
 import { Reveal } from "./Motion";
 import { PlanetDots } from "./PlanetDots";
 import { ProductShot } from "./ProductShot";
+import { StockBack } from "./StockBack";
 import { Button, SiteShell } from "./SiteShell";
 import styles from "./Landing.module.css";
 
@@ -21,9 +22,9 @@ const BLOCKSCOUT = "https://robinhoodchain.blockscout.com";
 const LAUNCH_STOCKS = ["NVDA", "SPY", "TSLA", "GOOGL"];
 
 const STEPS = [
-  { title: "Swap any token", text: "Memecoins, ETH or stock tokens, through Uniswap pools on Robinhood Chain. You see the fee and the least you get before you sign.", prompt: "swap 0.25 ETH → NVDA" },
+  { title: "Swap any token", text: "Memecoins, ETH or stock tokens, through Uniswap pools on Robinhood Chain. You see the fee and the least you get before you sign.", prompt: "swap 0.25 ETH to NVDA" },
   { title: "Earn 0.25% of the trade", text: "Half of the 0.5% fee is recorded as your payback once the swap is confirmed onchain. One trade earns up to 25 USDG.", prompt: "payback +$2.23 recorded" },
-  { title: "Own the stock", text: "Paybacks are posted once a day. Claim them as USDG, or swapped into the stock you picked, in one transaction you sign.", prompt: "claim → 0.0123 NVDA" },
+  { title: "Own the stock", text: "Paybacks are posted once a day. Claim them as USDG, or swapped into the stock you picked, in one transaction you sign.", prompt: "claim 0.0123 NVDA" },
 ];
 
 // Sample swaps for the rolling receipts in the first tile (0.25% of each volume).
@@ -65,49 +66,38 @@ export function Landing() {
           </div>
 
           <div className={styles.container}>
-            <div className={styles.heroRow}>
-              {/* Three-word slogan; each word is proven by the line right under it (launch guide rule). */}
-              <div className={styles.heroMain}>
-                <h1 className={styles.heroTitle}>Swap. Earn. Own.</h1>
-                <dl className={styles.heroProof}>
-                  <div>
-                    <dt>Swap</dt>
-                    <dd>
-                      <a href={appUrl()}>Any token, through Uniswap. You sign every trade.</a>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Earn</dt>
-                    <dd>
-                      <a href={appUrl("/activity")}>0.25% of every trade, recorded for you onchain.</a>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Own</dt>
-                    <dd>
-                      <a href={`${BLOCKSCOUT}/address/${CLAIMS_CONTRACT}`} target="_blank" rel="noreferrer">
-                        Claimed daily as the stock you pick, into your own wallet.
-                      </a>
-                    </dd>
-                  </div>
-                </dl>
+            {/* One focus: the slogan, the line that says what Veul is, and one button. The proof for each slogan word
+                sits right under it, quiet, in three columns (launch guide rule). */}
+            <div className={styles.heroCenter}>
+              <h1 className={styles.heroTitle}>Swap. Earn. Own.</h1>
+              <p className={styles.heroLead}>The swap app on Robinhood Chain that pays you back in stocks.</p>
+              <div className={styles.heroActions}>
+                <Button id="hero-cta" href={appUrl()} icon>
+                  Go to app
+                </Button>
               </div>
-              <div className={styles.heroStart}>
-                <p className={styles.heroLead}>
-                  Veul is the swap app on Robinhood Chain that pays you back in stocks. Memecoins, ETH and stock tokens all earn.
-                </p>
-                <div className={styles.heroActions}>
-                  <Button id="hero-cta" href={appUrl()} icon>
-                    Go to app
-                  </Button>
-                  <Button href={appUrl("/activity")} tone="glass">
-                    See live paybacks
-                  </Button>
+              <dl className={styles.heroProof}>
+                <div>
+                  <dt>Swap</dt>
+                  <dd>
+                    <a href={appUrl()}>Any token, through Uniswap</a>
+                  </dd>
                 </div>
-                <p className={styles.heroFine}>
-                  Robinhood Chain <span>·</span> You sign every swap <span>·</span> Not for US persons
-                </p>
-              </div>
+                <div>
+                  <dt>Earn</dt>
+                  <dd>
+                    <a href={appUrl("/activity")}>0.25% of every trade, onchain</a>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Own</dt>
+                  <dd>
+                    <a href={`${BLOCKSCOUT}/address/${CLAIMS_CONTRACT}`} target="_blank" rel="noreferrer">
+                      Claimed daily as stock
+                    </a>
+                  </dd>
+                </div>
+              </dl>
             </div>
           </div>
 
@@ -202,7 +192,9 @@ export function Landing() {
                     <span>
                       {CLAIMS_CONTRACT.slice(0, 10)}…{CLAIMS_CONTRACT.slice(-6)}
                     </span>
-                    <em>View on Blockscout ↗</em>
+                    <em>
+                      View on Blockscout <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
+                    </em>
                   </a>
                 </div>
               </article>
@@ -266,14 +258,14 @@ export function Landing() {
             <div className={`${styles.sectionHeaderRow} ${styles.rise}`}>
               <header className={styles.sectionHeader}>
                 <h2 className={styles.sectionTitle}>What you get back</h2>
-                <p className={styles.lead}>Real stock tokens on Robinhood Chain. Pick the one you want to own.</p>
+                <p className={styles.lead}>Stock tokens issued by Robinhood, priced live onchain. Pick the one you want to own.</p>
               </header>
               <Button href={appUrl("/bag")} tone="glass" icon>
                 Open your stock bag
               </Button>
             </div>
-            <div className={`${styles.earn} ${styles.rise}`} style={at(1)}>
-              <EarnTabs />
+            <div className={styles.rise} style={at(1)}>
+              <StockBack />
             </div>
           </div>
         </Reveal>

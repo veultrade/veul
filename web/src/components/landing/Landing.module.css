@@ -500,50 +500,56 @@
   }
 }
 
-.heroRow {
+/* The hero has one focus: a centred column with the slogan, one line and one button. */
+.heroCenter {
   display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  gap: 24px;
-  padding-top: 48px;
-  border-top: 1px solid var(--glass-line);
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+  text-align: center;
 }
 
 .heroTitle {
-  max-width: 33rem;
   margin: 0;
   color: var(--white);
   font-family: var(--display);
-  font-size: var(--text-display);
+  font-size: clamp(3rem, 1.6rem + 5.6vw, 6rem);
   font-stretch: 125%;
   font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
   animation: rise var(--reveal) var(--ease-out) backwards;
 }
 
-.heroMain {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  max-width: 33rem;
+.heroLead {
+  max-width: 34rem;
+  margin: 20px 0 32px;
+  color: var(--on-dark-muted);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: balance;
+  animation: rise var(--reveal) var(--ease-out) 40ms backwards;
 }
 
-/* The proof under each slogan word: the word in mono, the fact beside it. */
+.heroActions {
+  display: flex;
+  justify-content: center;
+  animation: rise var(--reveal) var(--ease-out) 80ms backwards;
+}
+
+/* The proof under each slogan word, in three quiet columns: the word in mono, the fact under it. */
 .heroProof {
   display: grid;
-  gap: 10px;
-  margin: 0;
-  animation: rise var(--reveal) var(--ease-out) 40ms backwards;
+  grid-template-columns: repeat(3, minmax(0, 12rem));
+  gap: 32px;
+  margin: 48px 0 0;
+  animation: rise var(--reveal) var(--ease-out) 120ms backwards;
 }
 
 .heroProof div {
   display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  align-items: baseline;
-  gap: 12px;
+  gap: 6px;
 }
 
 .heroProof dt {
@@ -557,11 +563,11 @@
 .heroProof dd {
   margin: 0;
   color: var(--on-dark-muted);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
-/* Each proof opens what proves it; underlined on hover only, so the list stays quiet. */
+/* Each proof opens what proves it; underlined on hover only, so the row stays quiet. */
 .heroProof a {
   color: inherit;
   text-decoration: underline transparent;
@@ -574,39 +580,6 @@
 .heroProof a:hover {
   color: var(--white);
   text-decoration-color: currentColor;
-}
-
-.heroStart {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 16px;
-  max-width: 31.5rem;
-  margin-top: 4px;
-  animation: rise var(--reveal) var(--ease-out) 60ms backwards;
-}
-
-.heroLead {
-  margin: 0 0 24px;
-  color: var(--white);
-  font-size: 1.125rem;
-  line-height: 1.5;
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.heroFine {
-  margin: 0;
-  color: var(--on-dark-muted);
-  font-size: 0.75rem;
-}
-
-.heroFine span {
-  padding-inline: 4px;
 }
 
 .heroShot {
@@ -1046,6 +1019,9 @@
 }
 
 .contract em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #8fb6ff;
   font-family: var(--sans);
   font-size: 0.8125rem;
@@ -1522,16 +1498,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .heroActions {
-    width: 100%;
+  .heroProof {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .news,
   .heroTitle,
+  .heroLead,
+  .heroActions,
   .heroProof,
-  .heroStart,
   .liveDot,
   .receiptTrack,
   [data-state="play"] .rise,
