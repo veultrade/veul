@@ -13,22 +13,24 @@ import { pinnedStockPool } from "./stocks";
 const MAX_PRICE_GAP = 0.15;
 
 /**
- * Real swaps (session 1.4). Gated until the launch checks pass: only wallets in SWAP_OWNERS may build a real
- * transaction, and each trade is capped at MAX_REAL_SWAP_ETH (default 0.01 ETH). Fees go to FEE_WALLET.
+ * Real swaps (session 1.4, opened at launch L5). SWAP_OPEN "on" lets any wallet build a real transaction; otherwise only
+ * wallets in SWAP_OWNERS may. Each trade is capped at SWAP_CAP_ETH (a wrangler var, 0.5 ETH for the first weeks,
+ * decided 2026-12-29; the older MAX_REAL_SWAP_ETH secret is no longer read). Fees go to FEE_WALLET.
  * The server builds the router call and simulates it from the trader's wallet; the trader signs and sends it.
  */
 export type SwapConfig = { enabled: boolean; reason: string | null; maxEth: number };
 
 export async function swapConfig(account: string | null): Promise<SwapConfig & { feeWallet: Address | null }> {
   const env = await serverEnv();
-  const maxEth = Number(env.MAX_REAL_SWAP_ETH ?? "0.01") || 0.01;
+  const maxEth = Number(env.SWAP_CAP_ETH ?? "0.01") || 0.01;
   const feeWallet = env.FEE_WALLET && /^0x[0-9a-fA-F]{40}$/.test(env.FEE_WALLET) ? getAddress(env.FEE_WALLET) : null;
   const owners = (env.SWAP_OWNERS ?? "")
     .split(",")
     .map((a) => a.trim().toLowerCase())
     .filter(Boolean);
   if (!feeWallet) return { enabled: false, reason: "Real swaps are not switched on yet.", maxEth, feeWallet };
-  if (!account || !owners.includes(account.toLowerCase())) return { enabled: false, reason: "Real swaps are open to the team wallet only during testing.", maxEth, feeWallet };
+  const open = env.SWAP_OPEN === "on";
+  if (!open && (!account || !owners.includes(account.toLowerCase()))) return { enabled: false, reason: "Real swaps are open to the team wallet only during testing.", maxEth, feeWallet };
   return { enabled: true, reason: null, maxEth, feeWallet };
 }
 

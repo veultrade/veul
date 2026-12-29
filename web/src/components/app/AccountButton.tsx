@@ -20,7 +20,7 @@ export function AccountButton({ compact = false }: { compact?: boolean }) {
         </button>
         {hint && (
           <p className={styles.hint} role="status">
-            Login is not switched on in this preview yet. Swaps here use sample data.
+            Login is not set up on this site yet.
           </p>
         )}
       </div>

@@ -96,9 +96,6 @@ function Frame({ children }: { children: ReactNode }) {
           </nav>
           <div className={styles.topEnd}>
             <SearchButton />
-            <span className={styles.preview} title="Live prices and quotes. Swaps are simulated until real swaps go live.">
-              Preview
-            </span>
             <PaidBack />
             <AccountButton compact />
           </div>

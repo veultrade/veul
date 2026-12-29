@@ -3,10 +3,10 @@ import { LegalPage } from "@/components/site/LegalPage";
 
 export const metadata: Metadata = { title: "Terms · Veul" };
 
-// Draft for legal review (launch plan L4, 2026-11-26). Items in [brackets] are open decisions, not final text.
+// Published at launch (L6, 2026-12-29) without a lawyer review, by the owner's decision. Operator: the Veul team (no entity yet).
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="26 November 2026">
+    <LegalPage title="Terms of use" updated="29 December 2026">
       <h2>What Veul is</h2>
       <p>
         Veul is an interface for swapping tokens on Robinhood Chain through Uniswap pools. You sign every transaction in your own wallet. Veul never holds your
@@ -18,7 +18,8 @@ export default function TermsPage() {
         <li>You must be at least 18 years old and able to enter into these terms.</li>
         <li>
           Veul is not offered to people in the United States, or in Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk and Luhansk regions of Ukraine, nor to
-          anyone on a sanctions list. Access from those places is blocked; using a VPN or other means to get around the block is not allowed.
+          anyone on a sanctions list. Do not use Veul from those places. We may block access from them at any time, and using a VPN or other means to get
+          around a block is not allowed.
         </li>
         <li>You are responsible for making sure that using Veul, and holding the tokens you trade or receive, is allowed where you live.</li>
       </ul>
@@ -40,7 +41,7 @@ export default function TermsPage() {
         </li>
         <li>
           Paybacks are a loyalty reward on your own trading fees. They are not interest, not a share of profits and not an investment. We may change the rate
-          or end the program for future trades; paybacks already earned stay claimable. [How long unclaimed paybacks stay claimable: to decide.]
+          or end the program for future trades; paybacks already earned stay claimable, with no time limit.
         </li>
         <li>We may refuse or reverse paybacks earned through abuse, such as wash trading, trading with yourself, or exploiting a bug.</li>
       </ul>
@@ -80,8 +81,8 @@ export default function TermsPage() {
 
       <h2>Changes and contact</h2>
       <p>
-        We may update these terms; material changes are announced on the site before they apply. [Operator, governing law and contact address: to decide before
-        launch.]
+        Veul is run by the Veul team. We may update these terms; material changes are announced on the site before they apply. These terms are governed by
+        the laws of the place where the operator is established. Questions: <a href="mailto:hello@veul.trade">hello@veul.trade</a>.
       </p>
     </LegalPage>
   );

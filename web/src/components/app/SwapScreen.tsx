@@ -244,7 +244,7 @@ export function SwapScreen({ initialToken }: { initialToken?: string }) {
   else if (!token.pool) note = `${token.symbol} has no Uniswap pool against ETH or USDG, so Veul cannot route it yet.`;
   else if (!(value > 0)) note = `Enter how much ${side === "buy" ? "ETH" : token.symbol} to ${side}.`;
   else if (live.status === "error") note = live.error;
-  else if (overRealCap && real) note = `While testing, one real trade can be at most ${real.maxEth} ETH.`;
+  else if (overRealCap && real) note = `For now, one trade can be at most ${real.maxEth} ETH.`;
   else if (quote)
     note = realOn
       ? `Live quote · ${quote.route} · max slippage ${slippageBps / 100}%. This is a real swap from your wallet.`
@@ -256,7 +256,7 @@ export function SwapScreen({ initialToken }: { initialToken?: string }) {
   else if (status === "sending") button = step === "confirm-in-wallet" || step === "approving" || step === "signing-permit" ? "Check your wallet…" : "Swapping…";
   else if (!token?.pool) button = "Not tradeable yet";
   else if (!sizeOk && value > 0) button = `Max ${MAX_ETH} ETH per trade`;
-  else if (overRealCap && real) button = `Max ${real.maxEth} ETH while testing`;
+  else if (overRealCap && real) button = `Max ${real.maxEth} ETH per trade`;
 
   const prices = market.data?.paybacks ?? {};
   const buying = side === "buy";

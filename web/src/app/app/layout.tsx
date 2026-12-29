@@ -6,8 +6,7 @@ import { GeoBlocked } from "@/components/app/GeoBlocked";
 import { geoCheck } from "@/lib/server/geo";
 
 export const metadata: Metadata = {
-  title: "Veul app · Preview",
-  robots: { index: false },
+  title: "Veul app",
 };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {

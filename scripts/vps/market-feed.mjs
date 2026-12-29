@@ -125,3 +125,27 @@ if (now.getUTCHours() < 4 && now.getUTCMinutes() < 15) {
     process.exitCode = 1;
   }
 }
+
+// Daily health line (launch L5): trading in the last 24 h and whether claims can pay what is owed. Once a day, in the
+// quarter hour after 06:00 UTC (the cron runs every 15 minutes, so once a day); warnings go to stderr so they stand out in the log.
+if (now.getUTCHours() === 6 && now.getUTCMinutes() < 15) {
+  try {
+    if (!env.CLAIMS_TOKEN) throw new Error("CLAIMS_TOKEN missing in .env");
+    const response = await fetch(new URL("/api/internal/health", env.FEED_URL), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.CLAIMS_TOKEN}` },
+    });
+    const result = await response.text();
+    if (!response.ok) throw new Error(`health ${response.status} ${result.slice(0, 200)}`);
+    const report = JSON.parse(result);
+    const c = report.claims;
+    console.log(
+      `${started} health swaps24h=${report.swaps24h.count} usd=${report.swaps24h.usd} payback=${report.swaps24h.paybackUsdg}` +
+        (c ? ` claims balance=${c.balanceUsdg} owed=${c.owedUsdg} budget=${c.payoutBudgetUsdg} lastRootH=${c.lastRootHoursAgo} posterEth=${c.posterEth}` : ""),
+    );
+    for (const warning of report.warnings) console.error(`${started} HEALTH WARNING ${warning}`);
+  } catch (error) {
+    console.error(`${started} health failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

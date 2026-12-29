@@ -3,10 +3,10 @@ import { LegalPage } from "@/components/site/LegalPage";
 
 export const metadata: Metadata = { title: "Privacy · Veul" };
 
-// Draft for legal review (launch plan L4, 2026-11-26). Items in [brackets] are open decisions, not final text.
+// Published at launch (L6, 2026-12-29) without a lawyer review, by the owner's decision.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="26 November 2026">
+    <LegalPage title="Privacy" updated="29 December 2026">
       <h2>What we keep</h2>
       <ul>
         <li>Your wallet address, and your login email if you sign in with email or Google. Login is handled by Privy, which stores those details for us.</li>
@@ -36,7 +36,9 @@ export default function PrivacyPage() {
       </p>
 
       <h2>Contact</h2>
-      <p>[Contact address for privacy questions: to decide before launch.]</p>
+      <p>
+        Privacy questions and deletion requests: <a href="mailto:hello@veul.trade">hello@veul.trade</a>.
+      </p>
     </LegalPage>
   );
 }

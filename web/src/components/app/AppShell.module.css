@@ -134,16 +134,6 @@
   color: var(--text);
 }
 
-.preview {
-  padding: 3px 9px;
-  border: 1px dashed var(--line-2);
-  border-radius: 99px;
-  color: var(--faint);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: help;
-}
 
 .paid {
   display: flex;
@@ -204,11 +194,6 @@
   }
 }
 
-@media (max-width: 1180px) {
-  .preview {
-    display: none;
-  }
-}
 
 /* Small laptops: a narrower dock so the nav still fits beside it. */
 @media (max-width: 1280px) {

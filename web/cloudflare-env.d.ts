@@ -16,6 +16,10 @@ interface CloudflareEnv {
   FEE_WALLET?: string;
   /** Comma-separated wallets allowed to make real swaps while testing. */
   SWAP_OWNERS?: string;
+  /** "on": any wallet can make real swaps (launch L5); otherwise SWAP_OWNERS only. */
+  SWAP_OPEN?: string;
+  /** Largest real trade in ETH (wrangler var). */
+  SWAP_CAP_ETH?: string;
   /** Per-trade cap in ETH for real swaps (default 0.01). */
   MAX_REAL_SWAP_ETH?: string;
   ALCHEMY_RPC_URL?: string;

@@ -34,7 +34,7 @@ const notes = [
   "Stock tokens are issued by Robinhood, not by Stockup. They follow their stocks up and down, and their issuer can pause them or restrict wallets.",
   "Paybacks are 0.25% of each swap made through Stockup, recorded in USDG and claimed weekly as the stock token you pick.",
   "Stockup is not available to US persons or in regions where stock tokens or this service are restricted.",
-  "Figures on this page, including the swap preview and the stock bag, are samples until launch. Market figures name their source.",
+  "The swap and stock bag shown on this page are examples. Market figures name their source.",
   "Other apps' fees come from public guides as of November 2026. Check each app before you trade.",
   "Nothing on Stockup is financial, investment or tax advice.",
 ];

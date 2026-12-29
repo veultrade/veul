@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     }
 
     // Cap while testing, on the ETH side of the trade (sells are checked after the quote below).
-    if (side === "buy" && Number(amount) > config.maxEth) return fail(new Error(`While testing, one trade can be at most ${config.maxEth} ETH.`), 400);
+    if (side === "buy" && Number(amount) > config.maxEth) return fail(new Error(`For now, one trade can be at most ${config.maxEth} ETH.`), 400);
     const build = await buildSwap({
       token,
       side,
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
           : undefined,
     });
     const ethSize = side === "buy" ? Number(amount) : build.usd / (await ethPriceUsd());
-    if (ethSize > config.maxEth * 1.0001) return fail(new Error(`While testing, one trade can be at most ${config.maxEth} ETH.`), 400);
+    if (ethSize > config.maxEth * 1.0001) return fail(new Error(`For now, one trade can be at most ${config.maxEth} ETH.`), 400);
     return json(build, 0);
   } catch (error) {
     return fail(error, 422);

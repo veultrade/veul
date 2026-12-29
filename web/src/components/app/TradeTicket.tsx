@@ -203,7 +203,7 @@ export function TradeTicket({ token: listed, onClose }: { token: MarketToken; on
     );
   } else if (!token.pool) note = `${token.symbol} has no Uniswap pool against ETH or USDG, so Veul cannot route it yet.`;
   else if (live.status === "error") note = live.error;
-  else if (overRealCap && real) note = `While testing, one real trade can be at most ${real.maxEth} ETH.`;
+  else if (overRealCap && real) note = `For now, one trade can be at most ${real.maxEth} ETH.`;
   else if (quote) note = realOn ? `Real swap from your wallet · ${quote.route}` : (real?.reason ?? "Simulated until real swaps go live.");
 
   let button = live.status === "loading" ? "Getting a quote…" : `Enter an amount to ${side}`;
@@ -211,7 +211,7 @@ export function TradeTicket({ token: listed, onClose }: { token: MarketToken; on
   else if (status === "sending") button = step === "confirm-in-wallet" || step === "approving" || step === "signing-permit" ? "Check your wallet…" : "Swapping…";
   else if (!token.pool) button = "Not tradeable yet";
   else if (!sizeOk && value > 0) button = `Max ${MAX_ETH} ETH per trade`;
-  else if (overRealCap && real) button = `Max ${real.maxEth} ETH while testing`;
+  else if (overRealCap && real) button = `Max ${real.maxEth} ETH per trade`;
   else if (quote) button = `${buying ? "Buy" : "Sell"} ${token.symbol}`;
 
   const prices = market.data?.paybacks ?? {};
