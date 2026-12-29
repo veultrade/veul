@@ -8,7 +8,7 @@ import { CopyButton } from "@/components/app/CopyButton";
 import { TokenAvatar } from "@/components/app/TokenAvatar";
 import { robinhoodChain } from "@/lib/chain";
 import { getJson, type BalancesResponse } from "@/lib/market";
-import { DEFAULT_LINK_DAYS, NAME_MAX, NOTE_MAX, PERMIT2, encodeClaimKey, listMessage, permitTypedData, randomNonce, type Gift } from "@/lib/send/core";
+import { DEFAULT_LINK_DAYS, LIST_SIGNATURE_SECONDS, NAME_MAX, NOTE_MAX, PERMIT2, cardTextProblem, cleanText, encodeClaimKey, listMessage, permitTypedData, randomNonce, type Gift } from "@/lib/send/core";
 import type { PublicLink, SendSetup } from "@/lib/server/send";
 import { explorerTx } from "@/lib/swap/client";
 import { SITE_URL } from "@/lib/urls";
@@ -25,7 +25,7 @@ const ERC20 = parseAbi(["function allowance(address owner, address spender) view
 const PERMIT2_ABI = parseAbi(["function invalidateUnorderedNonces(uint256 wordPos, uint256 mask)"]);
 const MAX = 2n ** 256n - 1n;
 const DAYS = [1, 7, 30] as const;
-const KEYS_STORAGE = "veul.send.keys"; // link id -> fragment, so "Copy link" works later on this device
+const KEYS_STORAGE = "veul.send.keys"; // link id -> fragment, so "Copy link" works later on this device (removed once the link closes)
 const LIST_STORAGE = "veul.send.list-signature";
 
 type Stock = SendSetup["stocks"][number];
@@ -115,6 +115,23 @@ function SendForm() {
   }, [auth.address]);
   useEffect(loadBalances, [loadBalances]);
 
+  // Wallets with contract code (smart wallets, EIP-7702 accounts) sign through EIP-1271, which the server refuses
+  // for now: say so before they sign instead of after.
+  const [hasCode, setHasCode] = useState<{ address: string; code: boolean } | null>(null);
+  useEffect(() => {
+    if (!auth.address) return;
+    const address = auth.address;
+    let alive = true;
+    publicClient()
+      .getCode({ address: getAddress(address) })
+      .then((code) => alive && setHasCode({ address, code: Boolean(code && code !== "0x") }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [auth.address]);
+  const smartWallet = hasCode?.address === auth.address && hasCode.code;
+
   // Stocks this wallet holds, most valuable first.
   const held = useMemo(() => {
     if (!setup || !balances || balances.address !== auth.address) return [];
@@ -134,6 +151,7 @@ function SendForm() {
   const feeUnits = stock && setup && setup.feeBps > 0 ? Math.max((giftUnits * setup.feeBps) / 10_000, setup.minFeeUsd / stock.priceUsd) : 0;
   const tooMuch = chosen ? giftUnits + feeUnits > chosen.amount : false;
   const tooSmall = setup ? dollars < setup.minGiftUsd : false;
+  const textProblem = cardTextProblem(cleanText(fromName, NAME_MAX), cleanText(note, NOTE_MAX));
 
   if (!auth.configured) return <p className={styles.notice}>Sign-in is not set up on this site yet.</p>;
   if (!auth.authenticated || !auth.address) {
@@ -150,6 +168,13 @@ function SendForm() {
   if (!setup) return <p className={styles.notice}>Loading…</p>;
   if (!setup.live) return <p className={styles.notice}>Veul Send is not live yet. Links open soon.</p>;
   if (ready) return <LinkReady ready={ready} onAnother={() => { setReady(null); loadBalances(); }} />;
+  if (smartWallet) {
+    return (
+      <p className={styles.notice}>
+        This wallet is a smart wallet (it has contract code), and Veul Send only works with plain wallets for now. Send from a regular wallet.
+      </p>
+    );
+  }
   if (balances && held.length === 0) {
     return <p className={styles.notice}>You don&apos;t hold any listed stock yet. Buy some on Markets, then send it here.</p>;
   }
@@ -203,8 +228,8 @@ function SendForm() {
           deadline: Number(gift.deadline),
           claimKey: gift.claimKey,
           senderSignature,
-          fromName: fromName.trim() || undefined,
-          note: note.trim() || undefined,
+          fromName: cleanText(fromName, NAME_MAX) || undefined,
+          note: cleanText(note, NOTE_MAX) || undefined,
         }),
       });
       const body = (await response.json()) as { id?: string; error?: string };
@@ -327,8 +352,8 @@ function SendForm() {
             {error}
           </p>
         ) : null}
-        <button type="submit" className={`btn btn-main ${styles.submit}`} disabled={busy || tooMuch || tooSmall}>
-          {tooMuch ? `You hold less ${stock.symbol} than that` : tooSmall ? `At least ${money(setup.minGiftUsd)}` : label}
+        <button type="submit" className={`btn btn-main ${styles.submit}`} disabled={busy || tooMuch || tooSmall || Boolean(textProblem)}>
+          {tooMuch ? `You hold less ${stock.symbol} than that` : tooSmall ? `At least ${money(setup.minGiftUsd)}` : textProblem ?? label}
         </button>
         <p className={styles.fine}>One signature, no transaction (a first gift of a stock also asks once to allow it). The stock stays in your wallet until someone claims it.</p>
       </form>
@@ -344,7 +369,6 @@ function SendForm() {
 
 function LinkReady({ ready, onAnother }: { ready: Ready; onAnother: () => void }) {
   const text = `${ready.fromName ? `${ready.fromName} sent you` : "You got"} ${money(ready.usd)} of ${ready.stock.symbol} on Veul`;
-  const share = encodeURIComponent(`${text}: ${ready.url}`);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   return (
     <div className={styles.grid}>
@@ -354,23 +378,20 @@ function LinkReady({ ready, onAnother }: { ready: Ready; onAnother: () => void }
           <code>{ready.url}</code>
           <CopyButton value={ready.url} label="Copy" />
         </div>
-        <div className={styles.share}>
-          <a href={`https://wa.me/?text=${share}`} target="_blank" rel="noreferrer">
-            WhatsApp
-          </a>
-          <a href={`https://t.me/share/url?url=${encodeURIComponent(ready.url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
-            Telegram
-          </a>
-          <a href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(ready.url)}`} target="_blank" rel="noreferrer">
-            Post on X
-          </a>
-          {canShare ? (
+        {/*
+          Only copy and the phone's own share sheet: "share to WhatsApp / Telegram / X" buttons put the whole link,
+          key included, in those companies' web addresses, and a public post lets the first stranger claim it.
+        */}
+        {canShare ? (
+          <div className={styles.share}>
             <button type="button" onClick={() => navigator.share({ title: "A stock gift", text, url: ready.url }).catch(() => {})}>
               Share…
             </button>
-          ) : null}
-        </div>
-        <p className={styles.fine}>Anyone with this link can claim it once. Share it only with the person it is for. You can cancel it in My links until it is claimed.</p>
+          </div>
+        ) : null}
+        <p className={styles.fine}>
+          Whoever has this link can claim it, once. Send it in a private chat to the person it is for, never in a public post. You can cancel it in My links until it is claimed.
+        </p>
         <button type="button" className={`btn btn-quiet ${styles.submit}`} onClick={onAnother}>
           Send another
         </button>
@@ -387,7 +408,7 @@ function LinkReady({ ready, onAnother }: { ready: Ready; onAnother: () => void }
 // My links
 // ------------------------------------------------------------------------------------------------------------------
 
-type ListSignature = { address: string; issuedAt: number; signature: Hex };
+type ListSignature = { address: string; origin: string; issuedAt: number; signature: Hex };
 
 const STATUS: Record<PublicLink["status"], { label: string; tone: "wait" | "done" | "off" | "warn" }> = {
   open: { label: "Waiting", tone: "wait" },
@@ -416,12 +437,13 @@ function MyLinks() {
       try {
         let signed = readJson<ListSignature>(LIST_STORAGE);
         const now = Math.floor(Date.now() / 1000);
-        if (!signed || signed.address !== address || now - signed.issuedAt > 23 * 3_600) {
+        const origin = window.location.origin;
+        if (!signed || signed.address !== address || signed.origin !== origin || now - signed.issuedAt > LIST_SIGNATURE_SECONDS - 600) {
           if (!fresh) return; // only ask for a signature when the person taps the button
           setBusy("sign");
           const wallet = await auth.walletClient();
-          const signature = await wallet.signMessage({ account: getAddress(address), message: listMessage(address, now) });
-          signed = { address, issuedAt: now, signature };
+          const signature = await wallet.signMessage({ account: getAddress(address), message: listMessage(origin, address, now) });
+          signed = { address, origin, issuedAt: now, signature };
           writeJson(LIST_STORAGE, signed);
         }
         setBusy("load");
@@ -430,6 +452,11 @@ function MyLinks() {
         if (response.status === 401) writeJson(LIST_STORAGE, null);
         if (!response.ok || !body.links) throw new Error(body.error ?? "Your links could not be loaded.");
         setLinks(body.links);
+        // Keys of links that can no longer be claimed are no use to anyone: drop them from this device.
+        const keys = readJson<Record<string, string>>(KEYS_STORAGE) ?? {};
+        const live = new Set(body.links.filter((l) => CANCELLABLE.has(l.status) || l.status === "claiming").map((l) => l.id));
+        const known = new Set(body.links.map((l) => l.id));
+        writeJson(KEYS_STORAGE, Object.fromEntries(Object.entries(keys).filter(([id]) => live.has(id) || !known.has(id))));
       } catch (reason) {
         const message = reason instanceof Error ? reason.message : "Your links could not be loaded.";
         setError(/reject|denied|cancel/i.test(message) ? "You cancelled in your wallet." : message.slice(0, 200));
@@ -485,7 +512,7 @@ function MyLinks() {
   if (!links) {
     return (
       <div className={styles.empty}>
-        <p>Your links stay private: sign once to show them here (good for a day, no gas).</p>
+        <p>Your links stay private: sign once to show them here (good for a few hours, no gas).</p>
         {error ? <p className={styles.error}>{error}</p> : null}
         <button className="btn btn-main" onClick={() => void load(true)} disabled={busy !== null}>
           {busy === "sign" ? "Sign in your wallet…" : busy === "load" ? "Loading…" : "Show my links"}
@@ -560,7 +587,7 @@ function MyLinks() {
           );
         })}
       </ul>
-      <p className={styles.fine}>&quot;Copy link&quot; only works on the device that made the link: the key in it is never stored by Veul. Cancel costs a little gas (about $0.01).</p>
+      <p className={styles.fine}>&quot;Copy link&quot; only works on the device that made the link: its key is kept on this device until the link closes, and never by Veul. Cancel costs a little gas (about $0.01).</p>
     </div>
   );
 }

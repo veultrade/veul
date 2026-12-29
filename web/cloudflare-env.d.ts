@@ -41,6 +41,8 @@ interface CloudflareEnv {
   /** Veul Send: private key of the relayer that submits claims and pays their gas. Holds only a small ETH float. Secret. */
   SEND_RELAYER_KEY?: string;
   /** Veul Send fee in basis points of the gift (plain var). "0" during the free launch period; later "50" (min fee below). */
+  /** "on" opens Veul Send (links and claims); anything else keeps it closed. */
+  SEND_ENABLED?: string;
   SEND_FEE_BPS?: string;
   /** Most relayed claims per day, over all senders (default 300), and per sender (default 20). Bounds relayer gas. */
   SEND_DAILY_RELAYS?: string;

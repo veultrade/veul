@@ -144,6 +144,15 @@ async function api() {
     ok("create refuses a gift larger than the sender's balance");
   }
 
+  {
+    const { body } = await signedGift(parseEther("0.11"));
+    const r = await post("/api/send/links", { ...body, fromName: "Veul Support" });
+    assert.equal(r.status, 400, JSON.stringify(r));
+    const r2 = await post("/api/send/links", { ...body, note: "claim faster at veul-bonus.xyz" });
+    assert.equal(r2.status, 400, JSON.stringify(r2));
+    ok("create refuses staff-sounding names and links in the note");
+  }
+
   // The happy path.
   const { gift, claimKey, body } = await signedGift(parseEther("0.11"));
   const created = await post("/api/send/links", body);
@@ -162,6 +171,23 @@ async function api() {
   assert.equal(read.body.fromName, "Rina");
   assert.equal("senderSignature" in read.body || "sender_sig" in read.body, false);
   ok("read shows the gift as open, without the sender's signature");
+
+  {
+    // The sender holds 1 NVDA; 0.11 is already promised by the link above.
+    const { body: tooMuch } = await signedGift(parseEther("0.95"));
+    const r = await post("/api/send/links", tooMuch);
+    assert.equal(r.status, 400, JSON.stringify(r));
+    assert.match(String(r.body.error), /open links already use/);
+    ok("create refuses a link that, with the sender's other open links, is more than they hold");
+  }
+
+  {
+    const selfSig = await privateKeyToAccount(claimKey).signTypedData(claimTypedData(gift, sender.address, sendAddress, 4663));
+    const r = await post("/api/send/claim", { id, recipient: sender.address, keySignature: selfSig });
+    assert.equal(r.status, 422, JSON.stringify(r));
+    assert.match(String(r.body.error), /your own wallet/);
+    ok("claim refuses sending a gift back to its sender (it would only burn relayer gas)");
+  }
 
   const missing = await get("/api/send/links/AAAAAAAAAA");
   assert.equal(missing.status, 404);
@@ -184,8 +210,13 @@ async function api() {
 
   const after = await get(`/api/send/links/${id}`);
   assert.equal(after.body.status, "claimed");
-  assert.equal(after.body.recipient, recipient.toLowerCase());
-  ok("read shows it as claimed by that wallet");
+  assert.equal(after.body.recipient, null);
+  assert.equal(after.body.claimTx, null);
+  ok("public read shows it as claimed, without who claimed it");
+  const asRecipient = await get(`/api/send/links/${id}?viewer=${recipient}`);
+  assert.equal(asRecipient.body.recipient, recipient.toLowerCase());
+  assert.match(String(asRecipient.body.claimTx), /^0x[0-9a-f]{64}$/);
+  ok("the recipient (viewer) sees it was them, with the transaction");
 
   const twice = await post("/api/send/claim", { id, recipient, keySignature });
   assert.equal(twice.status, 422, JSON.stringify(twice));
@@ -202,22 +233,27 @@ async function api() {
   ok("setup says Send is live, names the contract, free fee, lists NVDA");
 
   // My links: only with the wallet's own signature, and only a fresh one.
+  const origin = new URL(base).origin;
   const issuedAt = Math.floor(Date.now() / 1000);
-  const listSignature = await sender.signMessage({ message: listMessage(sender.address, issuedAt) });
+  const listSignature = await sender.signMessage({ message: listMessage(origin, sender.address, issuedAt) });
   const stranger = privateKeyToAccount(generatePrivateKey());
-  const forged = await post("/api/send/mine", { address: sender.address, issuedAt, signature: await stranger.signMessage({ message: listMessage(sender.address, issuedAt) }) });
+  const forged = await post("/api/send/mine", { address: sender.address, origin, issuedAt, signature: await stranger.signMessage({ message: listMessage(origin, sender.address, issuedAt) }) });
   assert.equal(forged.status, 401, JSON.stringify(forged));
   ok("my links refuses a signature from another wallet");
-  const old = issuedAt - 2 * 86_400;
-  const stale = await post("/api/send/mine", { address: sender.address, issuedAt: old, signature: await sender.signMessage({ message: listMessage(sender.address, old) }) });
+  const old = issuedAt - 7 * 3_600;
+  const stale = await post("/api/send/mine", { address: sender.address, origin, issuedAt: old, signature: await sender.signMessage({ message: listMessage(origin, sender.address, old) }) });
   assert.equal(stale.status, 401, JSON.stringify(stale));
-  ok("my links refuses a signature older than a day");
+  ok("my links refuses a signature older than six hours");
+  const elsewhere = "https://evil.example";
+  const phished = await post("/api/send/mine", { address: sender.address, origin: elsewhere, issuedAt, signature: await sender.signMessage({ message: listMessage(elsewhere, sender.address, issuedAt) }) });
+  assert.equal(phished.status, 401, JSON.stringify(phished));
+  ok("my links refuses a signature made for another site");
 
   const cancelMe = await signedGift(parseEther("0.11"));
   const cancelCreated = await post("/api/send/links", cancelMe.body);
   assert.equal(cancelCreated.status, 201, JSON.stringify(cancelCreated));
   const cancelId = String(cancelCreated.body.id);
-  const mine = await post("/api/send/mine", { address: sender.address, issuedAt, signature: listSignature });
+  const mine = await post("/api/send/mine", { address: sender.address, origin, issuedAt, signature: listSignature });
   assert.equal(mine.status, 200, JSON.stringify(mine));
   const links = mine.body.links as { id: string; status: string }[];
   assert.equal(links[0].id, cancelId, "newest first");
@@ -241,6 +277,24 @@ async function api() {
   const afterCancel = await post("/api/send/claim", { id: cancelId, recipient, keySignature: cancelKey });
   assert.equal(afterCancel.status, 422, JSON.stringify(afterCancel));
   ok("cancel through Permit2 closes the link and a claim is refused");
+
+  // Two claims of the same sender's links at the same moment: one goes, the other waits (one relay at a time).
+  {
+    const a = await signedGift(parseEther("0.11"));
+    const b = await signedGift(parseEther("0.11"));
+    const ids = await Promise.all([a, b].map(async (g) => String((await post("/api/send/links", g.body)).body.id)));
+    const to = [privateKeyToAccount(generatePrivateKey()).address, privateKeyToAccount(generatePrivateKey()).address];
+    const sigs = await Promise.all([a, b].map((g, i) => privateKeyToAccount(g.claimKey).signTypedData(claimTypedData(g.gift, to[i], sendAddress, 4663))));
+    const results = await Promise.all(ids.map((linkId, i) => post("/api/send/claim", { id: linkId, recipient: to[i], keySignature: sigs[i] })));
+    const won = results.filter((r) => r.status === 200);
+    const waited = results.filter((r) => r.body.status === "queued");
+    assert.equal(won.length, 1, JSON.stringify(results));
+    assert.equal(waited.length, 1, JSON.stringify(results));
+    const loser = results.findIndex((r) => r.status !== 200);
+    const retry = await post("/api/send/claim", { id: ids[loser], recipient: to[loser], keySignature: sigs[loser] });
+    assert.equal(retry.status, 200, JSON.stringify(retry));
+    ok("two claims at once: one goes through, the other is told to wait and then goes through");
+  }
 
   // The share image messengers fetch.
   const image = await fetch(`${base}/g/${id}/opengraph-image`);

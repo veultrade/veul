@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getAddress, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { AuthProvider, useAuth } from "@/components/app/AuthProvider";
@@ -17,6 +17,10 @@ import styles from "./Send.module.css";
  * The claim page. The claim key comes from the URL fragment and never leaves this browser: it signs "send this gift to
  * <my wallet>" here, and only that signature goes to Veul's relayer, which submits the claim and pays the gas.
  * The person claiming is never asked to approve tokens or sign a transaction.
+ *
+ * The key is moved out of the address bar as soon as the page runs (into sessionStorage for this tab), because sign-in
+ * sends the current URL to the login provider (Google sign-in passes it as the return address) and wallets' deep links
+ * pass it on too. With the fragment gone, only the bare /g/<id> leaves the browser.
  */
 export function GiftClaim({ initial, blocked }: { initial: PublicLink | null; blocked: boolean }) {
   return (
@@ -31,7 +35,41 @@ const subscribeHash = (onChange: () => void) => {
   return () => window.removeEventListener("hashchange", onChange);
 };
 
+const keySlot = (id: string) => `veul.gift.${id}`;
+/** If sessionStorage is blocked, the key lives here for the page's lifetime (a Google sign-in redirect loses it). */
+const memoryKeys = new Map<string, string>();
+
+/**
+ * The link's key for this tab: takes a fresh fragment from the address bar (and strips it), else what was stashed.
+ * "" means there is none. Idempotent, so it is safe as a useSyncExternalStore snapshot.
+ */
+function takeKey(id: string): string {
+  const fragment = window.location.hash.replace(/^#/, "");
+  if (fragment) {
+    memoryKeys.set(id, fragment);
+    try {
+      sessionStorage.setItem(keySlot(id), fragment);
+    } catch {}
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    return fragment;
+  }
+  try {
+    return sessionStorage.getItem(keySlot(id)) ?? memoryKeys.get(id) ?? "";
+  } catch {
+    return memoryKeys.get(id) ?? "";
+  }
+}
+
+function forgetKey(id: string) {
+  memoryKeys.delete(id);
+  try {
+    sessionStorage.removeItem(keySlot(id));
+  } catch {}
+}
+
 type Phase = "idle" | "signing" | "sending";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const CLOSED = new Set<string>(["expired", "cancelled", "short", "unapproved", "paused", "claiming"]);
 
@@ -40,12 +78,29 @@ function Claim({ initial, blocked }: { initial: PublicLink | null; blocked: bool
   const [link, setLink] = useState(initial);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
-  // null on the server and before hydration; the fragment once the browser has it.
-  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => null);
+  const linkId = initial?.id ?? "";
+  // null on the server and before hydration; the key ("" if none) once the browser has it.
+  const hash = useSyncExternalStore(subscribeHash, () => (linkId ? takeKey(linkId) : ""), () => null);
   const keyAccount = useMemo(() => {
-    const key = hash === null ? null : decodeClaimKey(hash);
+    const key = hash ? decodeClaimKey(hash) : null;
     return key ? privateKeyToAccount(key) : null;
   }, [hash]);
+
+  // A claimed gift shows "It's yours" only to its recipient: the server says who that is only when asked by them.
+  const viewer = auth.address?.toLowerCase() ?? null;
+  const [mine, setMine] = useState<{ viewer: string; link: PublicLink } | null>(null);
+  useEffect(() => {
+    if (!viewer || link?.status !== "claimed" || link.recipient) return;
+    let alive = true;
+    fetch(`/api/send/links/${link.id}?viewer=${viewer}`)
+      .then((response) => (response.ok ? (response.json() as Promise<PublicLink>) : null))
+      .then((data) => alive && data?.recipient && setMine({ viewer, link: data }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [viewer, link]);
+  const shown = mine && mine.viewer === viewer ? mine.link : link;
 
   if (!link) return <Problem title="This link doesn't exist" text="Check that the whole link was copied, or ask the sender for a new one." />;
 
@@ -54,9 +109,9 @@ function Claim({ initial, blocked }: { initial: PublicLink | null; blocked: bool
   const card = <GiftCard fromName={link.fromName} symbol={link.symbol} name={link.name} imageUrl={link.imageUrl} units={units} usd={usd} footnote={link.status === "claimed" ? "Claimed" : timeLeft(link.deadline)} />;
   const sender = link.fromName ?? "The sender";
 
-  if (link.status === "claimed") return <Done link={link} card={card} mine={Boolean(auth.address && link.recipient === auth.address.toLowerCase())} />;
+  if (link.status === "claimed") return <Done link={shown ?? link} card={card} mine={Boolean(viewer && shown?.recipient === viewer)} />;
   if (blocked) return <Problem card={card} title="Not available where you are" text={`Stock tokens aren't offered in the United States and some other places. The gift stays with ${sender}.`} />;
-  if (hash !== null && (!keyAccount || keyAccount.address !== link.claimKey)) {
+  if (hash !== null && (!keyAccount || keyAccount.address.toLowerCase() !== link.claimKey.toLowerCase())) {
     return <Problem card={card} title="This link is incomplete" text="The part after the # is missing or changed. Open the exact link you were sent." />;
   }
   const closed = closedText(link.status, sender);
@@ -71,13 +126,20 @@ function Claim({ initial, blocked }: { initial: PublicLink | null; blocked: bool
       const typed = claimTypedData({ sender: getAddress(link.sender), nonce: BigInt(link.nonce) }, recipient, getAddress(link.contract), robinhoodChain.id);
       const keySignature: Hex = await keyAccount.signTypedData(typed);
       setPhase("sending");
-      const response = await fetch("/api/send/claim", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: link.id, recipient, keySignature }),
-      });
-      const body = (await response.json()) as { ok?: boolean; tx?: string; error?: string; status?: string };
+      let body: { ok?: boolean; tx?: string; error?: string; status?: string } = {};
+      // "queued": another gift is going out this second (one relayer transaction at a time); wait and try again.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const response = await fetch("/api/send/claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: link.id, recipient, keySignature }),
+        });
+        body = await response.json();
+        if (body.status !== "queued") break;
+        await sleep(2_500);
+      }
       if (body.ok && body.tx) {
+        forgetKey(link.id);
         setLink({ ...link, status: "claimed", recipient: recipient.toLowerCase(), claimTx: body.tx, claimedAt: Math.floor(Date.now() / 1000) });
         return;
       }
@@ -206,7 +268,7 @@ function closedText(status: LinkStatus, sender: string): { title: string; text: 
     case "paused":
       return { title: "Transfers are paused", text: "The token's issuer has paused transfers for now, for example during a stock split. Your link still works once they resume." };
     case "claiming":
-      return { title: "Being claimed right now", text: "Someone with this link is claiming it at this moment. Refresh in a minute." };
+      return { title: "Being claimed right now", text: "A claim for this link is going through. If it was yours, refresh in a minute to see it land." };
     default:
       return null;
   }

@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { readLink } from "@/lib/server/send";
+import { readStoredLink } from "@/lib/server/send";
 
 /**
  * The preview card WhatsApp, Telegram and X show for a gift link: the same sky card as the page, at 1200 x 630.
@@ -15,7 +15,8 @@ const LOGO = "M376.5 264L510 514H737L603 764H357L473.5 546.5H281.5L130.5 264H376
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const link = await readLink(id).catch(() => null);
+  // Stored state only: crawlers fetch this often, and it must not cost chain reads.
+  const link = await readStoredLink(id).catch(() => null);
   const units = link ? Number(link.amount) / 10 ** link.decimals : 0;
   const usd = link?.priceUsd ? units * link.priceUsd : null;
   const value = !link

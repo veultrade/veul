@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   try {
     const outcome = await relayLinkClaim(String(body.id ?? ""), String(body.recipient ?? ""), String(body.keySignature ?? ""));
     if (outcome.ok) return json(outcome);
-    const status = outcome.status === "busy" ? 429 : outcome.status === "claiming" ? 409 : 422;
+    const status = outcome.status === "busy" ? 429 : outcome.status === "claiming" || outcome.status === "queued" ? 409 : 422;
     return json({ error: outcome.message, status: outcome.status }, 0, status);
   } catch (error) {
     return fail(error);

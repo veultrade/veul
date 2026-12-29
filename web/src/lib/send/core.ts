@@ -10,7 +10,9 @@ import {
   bytesToHex,
   decodeErrorResult,
   getAddress,
+  encodeFunctionData,
   hexToBytes,
+  keccak256,
   parseAbi,
   recoverTypedDataAddress,
   type Address,
@@ -157,9 +159,32 @@ export async function keySigned(gift: Gift, recipient: Address, signature: strin
   }
 }
 
-/** The message a sender signs (personal_sign) to see their own links: notes and amounts are not public by address. */
-export function listMessage(address: string, issuedAt: number): string {
-  return `Veul Send: show my gift links\nWallet: ${address.toLowerCase()}\nIssued: ${issuedAt}`;
+/**
+ * The message a sender signs (personal_sign) to see their own links: notes and amounts are not public by address.
+ * It names the site, so a signature asked for by another site does not work here, and it is good for a few hours.
+ */
+export const LIST_SIGNATURE_SECONDS = 6 * 3_600;
+export function listMessage(origin: string, address: string, issuedAt: number): string {
+  return `Veul Send: show my gift links\nSite: ${origin}\nWallet: ${address.toLowerCase()}\nIssued: ${issuedAt}`;
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Card text (name and note)
+// ------------------------------------------------------------------------------------------------------------------
+
+/** Removes control, format and direction-override characters (they can hide or reorder text on the card). */
+export function cleanText(value: string, max: number): string {
+  return value.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+const LINKISH = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|io|xyz|trade|app|net|org|co|link|me|gg|ly|to|so|ai|finance)\b)/i;
+const RESERVED_NAME = /\b(veul|robinhood|support|admin|official|team|security)\b/i;
+
+/** Why a name or note cannot go on a gift card, or null. Links and staff-sounding names are refused (phishing). */
+export function cardTextProblem(fromName: string, note: string): string | null {
+  if (LINKISH.test(fromName) || LINKISH.test(note)) return "Links can't go on a gift card.";
+  if (RESERVED_NAME.test(fromName)) return "Pick another name: it sounds like Veul staff.";
+  return null;
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -233,9 +258,10 @@ export async function giftHealth(client: PublicClient, gift: Gift, sendAddress: 
 
 export type RelayResult =
   | { ok: true; tx: Hex }
-  | { ok: false; reason: GiftHealth | "bad-signature" | "failed"; message: string; tx?: Hex };
+  // "pending": sent, but no receipt within the wait; the caller settles it later by its hash.
+  | { ok: false; reason: GiftHealth | "bad-signature" | "failed" | "pending"; message: string; tx?: Hex };
 
-const REASON_TEXT: Record<Exclude<GiftHealth, "open"> | "bad-signature" | "failed", string> = {
+const REASON_TEXT: Record<Exclude<GiftHealth, "open"> | "bad-signature" | "failed" | "pending", string> = {
   used: "This gift was already claimed or cancelled.",
   expired: "This gift has expired.",
   short: "The sender no longer holds enough of this stock.",
@@ -243,6 +269,7 @@ const REASON_TEXT: Record<Exclude<GiftHealth, "open"> | "bad-signature" | "faile
   paused: "The issuer has paused transfers of this stock for now.",
   "bad-signature": "This link does not match the gift.",
   failed: "The claim did not go through. Try again in a moment.",
+  pending: "Your claim is on its way. Check again in a minute.",
 };
 
 export function reasonText(reason: keyof typeof REASON_TEXT): string {
@@ -250,7 +277,8 @@ export function reasonText(reason: keyof typeof REASON_TEXT): string {
 }
 
 /**
- * Simulates the claim from the relayer, then sends it and waits for the receipt. A revert is explained through
+ * Simulates the claim from the relayer, signs it, hands the transaction hash to `onSigned` (so the caller can record
+ * it before anything is broadcast), sends it and waits for the receipt. A revert is explained through
  * `giftHealth`, because Permit2's token transfer helper hides the token's own reason (TRANSFER_FROM_FAILED).
  */
 export async function relayClaim(args: {
@@ -263,6 +291,8 @@ export async function relayClaim(args: {
   keySignature: Hex;
   now: bigint;
   receiptTimeoutMs?: number;
+  /** Called with the hash after signing and before sending; if it throws, nothing is sent. */
+  onSigned?: (tx: Hex) => Promise<void>;
 }): Promise<RelayResult> {
   const { client, wallet, sendAddress, gift, senderSignature, recipient, keySignature, now } = args;
   const account = wallet.account;
@@ -281,8 +311,27 @@ export async function relayClaim(args: {
     return explain(error, client, gift, sendAddress, now);
   }
 
-  const tx = await wallet.writeContract({ ...call, chain: wallet.chain });
-  const receipt = await client.waitForTransactionReceipt({ hash: tx, timeout: args.receiptTimeoutMs ?? 30_000 });
+  // Sign first and know the hash, so a send that fails halfway (timeout, a Worker stopping) can still be settled.
+  const request = await wallet.prepareTransactionRequest({
+    account,
+    chain: wallet.chain,
+    to: sendAddress,
+    data: encodeFunctionData({ abi: SEND_ABI, functionName: "claim", args: call.args }),
+  });
+  const serialized = await wallet.signTransaction(request as Parameters<typeof wallet.signTransaction>[0]);
+  const tx = keccak256(serialized);
+  if (args.onSigned) await args.onSigned(tx);
+  try {
+    await wallet.sendRawTransaction({ serializedTransaction: serialized });
+  } catch {
+    // The node may have taken it anyway; the receipt below (or a later settle) decides.
+  }
+  let receipt;
+  try {
+    receipt = await client.waitForTransactionReceipt({ hash: tx, timeout: args.receiptTimeoutMs ?? 30_000 });
+  } catch {
+    return { ok: false, reason: "pending", message: reasonText("pending"), tx };
+  }
   if (receipt.status === "success") return { ok: true, tx };
   // Lost a race (another claim landed first) or the state changed between simulation and inclusion.
   const health = await giftHealth(client, gift, sendAddress, now).catch(() => "open" as const);
