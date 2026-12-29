@@ -563,6 +563,21 @@
   line-height: 1.5;
 }
 
+/* Each proof opens what proves it; underlined on hover only, so the list stays quiet. */
+.heroProof a {
+  color: inherit;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+  transition:
+    color var(--fast) var(--ease-default),
+    text-decoration-color var(--fast) var(--ease-default);
+}
+
+.heroProof a:hover {
+  color: var(--white);
+  text-decoration-color: currentColor;
+}
+
 .heroStart {
   display: flex;
   flex-direction: column;
@@ -1414,7 +1429,7 @@
 
 .footerColumns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 32px;
 }
 

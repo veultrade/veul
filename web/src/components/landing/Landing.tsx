@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { EarnTabs } from "@/components/v3/EarnTabs";
 import { appUrl } from "@/lib/urls";
 import { Estimator } from "./Estimator";
-import { CopyCommand, Reveal } from "./Motion";
+import { FAQS } from "./faqs";
+import { Reveal } from "./Motion";
 import { PlanetDots } from "./PlanetDots";
 import { ProductShot } from "./ProductShot";
 import { Button, SiteShell } from "./SiteShell";
@@ -17,18 +17,8 @@ import styles from "./Landing.module.css";
  */
 
 const CLAIMS_CONTRACT = "0xee03b98faf05014f699258cd651b2b7eddb54009";
+const BLOCKSCOUT = "https://robinhoodchain.blockscout.com";
 const LAUNCH_STOCKS = ["NVDA", "SPY", "TSLA", "GOOGL"];
-
-const FAQS = [
-  { q: "Is Veul a broker or an exchange?", a: "No. Veul is an interface for Uniswap pools on Robinhood Chain. Your tokens stay in your wallet, and you sign every swap yourself." },
-  { q: "Where does the payback come from?", a: "From the fee. Each swap pays 0.5%; half of that, 0.25% of the trade, is recorded for you and paid back every day." },
-  { q: "Which stocks can I be paid back in?", a: "NVDA, SPY, TSLA and GOOGL at launch. You pick one, and you can change it at any time for your next trades." },
-  { q: "When and how do I claim?", a: "From the day after your trade: paybacks are posted once a day. The claim pays your payback in USDG and swaps it into your stock in one transaction you sign, so the stock lands in your own wallet." },
-  { q: "Is there a limit per trade?", a: "For now, one trade can be at most 0.5 ETH, and one trade pays back at most 25 USDG (the payback on a $10,000 trade)." },
-  { q: "Can I use Veul from the US?", a: "No. Stock tokens are not offered to US persons, and our terms do not allow using Veul from the US or other restricted regions." },
-  { q: "What are the risks?", a: "Memecoins can go to zero. Stock tokens follow their stocks, so they fall as well as rise, and their issuer can pause them. Nothing on Veul is financial advice." },
-  { q: "Is there a Veul token?", a: "No. The product comes first. If a token ever comes, it will be announced here and on our X account, never in a DM." },
-];
 
 const STEPS = [
   { title: "Swap any token", text: "Memecoins, ETH or stock tokens, through Uniswap pools on Robinhood Chain. You see the fee and the least you get before you sign.", prompt: "swap 0.25 ETH → NVDA" },
@@ -75,9 +65,6 @@ export function Landing() {
           </div>
 
           <div className={styles.container}>
-            <Link href="/#how" className={styles.news}>
-              Live on Robinhood Chain
-            </Link>
             <div className={styles.heroRow}>
               {/* Three-word slogan; each word is proven by the line right under it (launch guide rule). */}
               <div className={styles.heroMain}>
@@ -85,15 +72,23 @@ export function Landing() {
                 <dl className={styles.heroProof}>
                   <div>
                     <dt>Swap</dt>
-                    <dd>Any token, through Uniswap. You sign every trade.</dd>
+                    <dd>
+                      <a href={appUrl()}>Any token, through Uniswap. You sign every trade.</a>
+                    </dd>
                   </div>
                   <div>
                     <dt>Earn</dt>
-                    <dd>0.25% of every trade, recorded for you onchain.</dd>
+                    <dd>
+                      <a href={appUrl("/activity")}>0.25% of every trade, recorded for you onchain.</a>
+                    </dd>
                   </div>
                   <div>
                     <dt>Own</dt>
-                    <dd>Claimed daily as the stock you pick, into your own wallet.</dd>
+                    <dd>
+                      <a href={`${BLOCKSCOUT}/address/${CLAIMS_CONTRACT}`} target="_blank" rel="noreferrer">
+                        Claimed daily as the stock you pick, into your own wallet.
+                      </a>
+                    </dd>
                   </div>
                 </dl>
               </div>
@@ -105,13 +100,9 @@ export function Landing() {
                   <Button id="hero-cta" href={appUrl()} icon>
                     Go to app
                   </Button>
-                  <CopyCommand
-                    value={CLAIMS_CONTRACT}
-                    prompt="$"
-                    text={`claims ${CLAIMS_CONTRACT.slice(0, 6)}…${CLAIMS_CONTRACT.slice(-4)}`}
-                    className={`${styles.button} ${styles.buttonGlass} ${styles.buttonLarge} ${styles.command}`}
-                    doneClassName={styles.commandDone}
-                  />
+                  <Button href={appUrl("/activity")} tone="glass">
+                    See live paybacks
+                  </Button>
                 </div>
                 <p className={styles.heroFine}>
                   Robinhood Chain <span>·</span> You sign every swap <span>·</span> Not for US persons
@@ -206,7 +197,7 @@ export function Landing() {
                       <dd>Set before you sign</dd>
                     </div>
                   </dl>
-                  <a className={styles.contract} href={`https://robinhoodchain.blockscout.com/address/${CLAIMS_CONTRACT}`} target="_blank" rel="noreferrer">
+                  <a className={styles.contract} href={`${BLOCKSCOUT}/address/${CLAIMS_CONTRACT}`} target="_blank" rel="noreferrer">
                     <small>Claims contract</small>
                     <span>
                       {CLAIMS_CONTRACT.slice(0, 10)}…{CLAIMS_CONTRACT.slice(-6)}

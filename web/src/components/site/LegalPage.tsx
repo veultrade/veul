@@ -8,7 +8,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
     <SiteShell>
       <main className={styles.page}>
         <h1>{title}</h1>
-        <p className={styles.meta}>Draft, last updated {updated}. Not yet reviewed by a lawyer; it will change before launch.</p>
+        <p className={styles.meta}>Last updated {updated}.</p>
         <div className={styles.body}>{children}</div>
       </main>
     </SiteShell>

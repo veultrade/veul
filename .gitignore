@@ -5,7 +5,7 @@
 .poster-key
 
 # Local working folders: planning notes, prototypes, raw generated media, data snapshots, tool settings.
-docs/
+/docs/
 prototype/
 archive/
 assets-src/

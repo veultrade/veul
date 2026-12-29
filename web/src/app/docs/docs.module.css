@@ -1,0 +1,314 @@
+/* Docs: a reading column with a sticky "on this page" list on wide screens. Tokens come from the site shell
+   (components/landing/Landing.module.css), the same as the legal pages. */
+
+.page {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 720px);
+  justify-content: center;
+  gap: 64px;
+  padding: 140px 24px 96px;
+}
+
+.toc {
+  position: sticky;
+  top: 112px;
+  align-self: start;
+}
+
+.toc p {
+  margin: 0 0 14px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.toc ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  color: var(--muted);
+  font-size: 0.875rem;
+  transition: color var(--fast) var(--ease-default);
+}
+
+.toc a:hover {
+  color: var(--text);
+}
+
+.body h1,
+.body h2 {
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.body h1 {
+  margin: 0 0 12px;
+  font-size: clamp(36px, 5vw, 52px);
+}
+
+.body h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+.body h3 {
+  margin: 24px 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.body section {
+  padding-top: 48px;
+  scroll-margin-top: 96px;
+}
+
+.body p,
+.body li,
+.body dd {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.body a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--glass-line);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--fast) var(--ease-default);
+}
+
+.body a:hover {
+  text-decoration-color: currentColor;
+}
+
+.body ul {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.body li::marker {
+  color: var(--lav);
+}
+
+.lead {
+  margin: 0;
+  max-width: 40rem;
+}
+
+/* Get started: numbered steps with mono numbers. */
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+/* The number sits in the left padding, so links inside a step stay inline with its text. */
+.steps li {
+  position: relative;
+  padding-left: 2rem;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: var(--lav);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+/* How it works: the four stages as one row of connected cards (two by two on phones). */
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.flow li {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+}
+
+.flow li + li::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: -9px;
+  width: 9px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.flow span {
+  color: var(--lav);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+}
+
+.flow h3 {
+  margin: 6px 0 6px;
+}
+
+.flow p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Fees and limits, FAQ: label and value rows split by hairlines. */
+.facts,
+.faq {
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--glass-line);
+}
+
+.facts dt {
+  padding-top: 3px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.facts dd,
+.faq dd {
+  margin: 0;
+}
+
+.faq div {
+  padding: 16px 0;
+  border-top: 1px solid var(--glass-line);
+}
+
+.faq dt {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.contracts {
+  display: grid;
+  border-top: 1px solid var(--glass-line);
+}
+
+.contract {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--glass-line);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.contract code {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.contractLinks {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.changelog {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changelog li {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--glass-line);
+}
+
+.changelog time {
+  padding-top: 2px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.changelog h3 {
+  margin: 0 0 4px;
+}
+
+.changelog p {
+  margin: 0;
+}
+
+.contact {
+  margin-top: 56px;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 720px);
+  }
+
+  .toc {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .flow li + li::before {
+    display: none;
+  }
+
+  .facts div,
+  .changelog li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .contract {
+    grid-template-columns: 1fr auto;
+  }
+
+  .contract > span:first-child {
+    grid-column: 1 / -1;
+  }
+}
