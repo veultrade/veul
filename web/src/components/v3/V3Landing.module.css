@@ -41,7 +41,6 @@
   z-index: 20;
   background: color-mix(in srgb, var(--v3-bg) 72%, transparent);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .headerInner {
