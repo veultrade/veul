@@ -3,6 +3,7 @@ import { appPath, siteUrl } from "@/lib/urls";
 import calm from "./Calm.module.css";
 
 const ITEMS = [
+  { href: appPath("/send"), label: "Send", note: "Send stock to anyone with a link" },
   { href: appPath("/rewards"), label: "Rewards", note: "Invite friends, earn stock from their trades" },
   { href: appPath("/agents"), label: "Agents", note: "Let an AI agent trade for you" },
   { href: appPath("/wallet"), label: "Wallet", note: "Your balances on Robinhood Chain" },

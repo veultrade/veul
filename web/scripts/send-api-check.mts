@@ -9,13 +9,14 @@
  *    SEND_DEV_RELAYER_KEY=<a funded anvil key>, after `wrangler d1 migrations apply stockup-ledger --local`.
  * 4. node scripts/send-api-check.mts api <state.json> [http://localhost:3031]
  *      creates a link through POST /api/send/links, reads it, claims it through POST /api/send/claim, and checks the
- *      ways the routes must refuse. Prints a claimable link for a manual look at the claim page.
+ *      ways the routes must refuse; then the sender's own view (setup, My links with its signature, cancel through
+ *      Permit2) and the share image. Prints a claimable link for a manual look at the claim page.
  */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createPublicClient, createTestClient, createWalletClient, defineChain, http, parseAbi, parseEther, type Address, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { PERMIT2, claimTypedData, encodeClaimKey, permitTypedData, randomNonce, type Gift } from "../src/lib/send/core.ts";
+import { PERMIT2, claimTypedData, encodeClaimKey, listMessage, permitTypedData, randomNonce, type Gift } from "../src/lib/send/core.ts";
 
 const [mode, statePath, base = "http://localhost:3031"] = process.argv.slice(2);
 if (!mode || !statePath) throw new Error("usage: send-api-check.mts setup|api <state.json> [base url]");
@@ -190,6 +191,69 @@ async function api() {
   assert.equal(twice.status, 422, JSON.stringify(twice));
   assert.equal(twice.body.status, "claimed");
   ok("a second claim is refused");
+
+  // The send screen's setup.
+  const setupRead = await get("/api/send/setup");
+  assert.equal(setupRead.status, 200);
+  assert.equal(setupRead.body.live, true);
+  assert.equal(String(setupRead.body.contract).toLowerCase(), sendAddress.toLowerCase());
+  assert.equal(setupRead.body.feeBps, 0);
+  assert.ok((setupRead.body.stocks as { symbol: string }[]).some((s) => s.symbol === "NVDA"));
+  ok("setup says Send is live, names the contract, free fee, lists NVDA");
+
+  // My links: only with the wallet's own signature, and only a fresh one.
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const listSignature = await sender.signMessage({ message: listMessage(sender.address, issuedAt) });
+  const stranger = privateKeyToAccount(generatePrivateKey());
+  const forged = await post("/api/send/mine", { address: sender.address, issuedAt, signature: await stranger.signMessage({ message: listMessage(sender.address, issuedAt) }) });
+  assert.equal(forged.status, 401, JSON.stringify(forged));
+  ok("my links refuses a signature from another wallet");
+  const old = issuedAt - 2 * 86_400;
+  const stale = await post("/api/send/mine", { address: sender.address, issuedAt: old, signature: await sender.signMessage({ message: listMessage(sender.address, old) }) });
+  assert.equal(stale.status, 401, JSON.stringify(stale));
+  ok("my links refuses a signature older than a day");
+
+  const cancelMe = await signedGift(parseEther("0.11"));
+  const cancelCreated = await post("/api/send/links", cancelMe.body);
+  assert.equal(cancelCreated.status, 201, JSON.stringify(cancelCreated));
+  const cancelId = String(cancelCreated.body.id);
+  const mine = await post("/api/send/mine", { address: sender.address, issuedAt, signature: listSignature });
+  assert.equal(mine.status, 200, JSON.stringify(mine));
+  const links = mine.body.links as { id: string; status: string }[];
+  assert.equal(links[0].id, cancelId, "newest first");
+  assert.equal(links.find((l) => l.id === id)?.status, "claimed");
+  assert.equal(links.find((l) => l.id === cancelId)?.status, "open");
+  ok(`my links lists the sender's links newest first (${links.length})`);
+
+  // Cancel the way the app does it: Permit2 invalidateUnorderedNonces(word, bit) from the sender's wallet.
+  const senderWallet = createWalletClient({ account: sender, chain, transport });
+  const nonce = cancelMe.gift.nonce;
+  const cancelTx = await senderWallet.writeContract({
+    address: PERMIT2,
+    abi: parseAbi(["function invalidateUnorderedNonces(uint256 wordPos, uint256 mask)"]),
+    functionName: "invalidateUnorderedNonces",
+    args: [nonce >> 8n, 1n << (nonce & 255n)],
+  });
+  assert.equal((await client.waitForTransactionReceipt({ hash: cancelTx })).status, "success");
+  const cancelled = await get(`/api/send/links/${cancelId}`);
+  assert.equal(cancelled.body.status, "cancelled");
+  const cancelKey = await privateKeyToAccount(cancelMe.claimKey).signTypedData(claimTypedData(cancelMe.gift, recipient, sendAddress, 4663));
+  const afterCancel = await post("/api/send/claim", { id: cancelId, recipient, keySignature: cancelKey });
+  assert.equal(afterCancel.status, 422, JSON.stringify(afterCancel));
+  ok("cancel through Permit2 closes the link and a claim is refused");
+
+  // The share image messengers fetch.
+  const image = await fetch(`${base}/g/${id}/opengraph-image`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  const png = new Uint8Array(await image.arrayBuffer());
+  assert.equal(png[0], 0x89);
+  assert.ok(png.length > 10_000, `png is ${png.length} bytes`);
+  ok(`share image renders (${Math.round(png.length / 1024)} KB PNG)`);
+  const page = await (await fetch(`${base}/g/${id}`)).text();
+  assert.match(page, /property="og:image"/);
+  assert.match(page, /name="twitter:card" content="summary_large_image"/);
+  ok("the gift page points messengers at the image");
 
   // A fresh open link to look at in the browser.
   const fresh = await signedGift(parseEther("0.11"));

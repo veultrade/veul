@@ -22,12 +22,13 @@ const NAV = [
   { href: "/", label: "Markets", phone: true },
   { href: "/bag", label: "Bag", phone: true },
   { href: "/activity", label: "Activity", phone: true },
+  { href: "/send", label: "Send", phone: false },
   { href: "/rewards", label: "Rewards", phone: false },
   { href: "/agents", label: "Agents", phone: false },
   { href: "/wallet", label: "Wallet", phone: false },
   { href: "/more", label: "More", phone: true, phoneOnly: true },
 ];
-const MORE_PATHS = ["/more", "/rewards", "/agents", "/wallet", "/ledger"];
+const MORE_PATHS = ["/more", "/send", "/rewards", "/agents", "/wallet", "/ledger"];
 
 function isActive(href: string, pathname: string) {
   if (href === "/") return pathname === "/";

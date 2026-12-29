@@ -1,7 +1,6 @@
 /* Veul Send: the claim page and the gift card. Calm app tokens (globals.css) plus the landing's day sky on the card. */
 
 .page {
-  --gift-sky: linear-gradient(170deg, #021020 0%, #003666 34%, #008ed8 66%, #a1dff5 100%);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   min-height: 100dvh;
   display: flex;
@@ -61,7 +60,8 @@
   min-height: 240px;
   padding: 22px;
   border-radius: 20px;
-  background: var(--gift-sky);
+  /* The landing's day sky (set here so the card works on any page). */
+  background: linear-gradient(170deg, #021020 0%, #003666 34%, #008ed8 66%, #a1dff5 100%);
   color: #fff;
   box-shadow: 0 30px 80px -30px rgba(0, 142, 216, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }

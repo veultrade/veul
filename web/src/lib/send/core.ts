@@ -157,6 +157,11 @@ export async function keySigned(gift: Gift, recipient: Address, signature: strin
   }
 }
 
+/** The message a sender signs (personal_sign) to see their own links: notes and amounts are not public by address. */
+export function listMessage(address: string, issuedAt: number): string {
+  return `Veul Send: show my gift links\nWallet: ${address.toLowerCase()}\nIssued: ${issuedAt}`;
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // Link codec: the claim key in the URL fragment
 // ------------------------------------------------------------------------------------------------------------------

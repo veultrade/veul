@@ -1,5 +1,5 @@
 import "server-only";
-import { createPublicClient, createWalletClient, getAddress, http, type Address, type Hex, type PublicClient } from "viem";
+import { createPublicClient, createWalletClient, getAddress, http, recoverMessageAddress, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import allowlist from "@/data/stock-allowlist.json";
 import { robinhoodChain } from "@/lib/chain";
@@ -9,6 +9,7 @@ import {
   giftHealth,
   giftProblem,
   keySigned,
+  listMessage,
   randomLinkId,
   reasonText,
   relayClaim,
@@ -240,14 +241,20 @@ async function loadRow(id: string): Promise<Row | null> {
 export async function readLink(id: string): Promise<PublicLink | null> {
   const row = await loadRow(id);
   if (!row) return null;
-  const config = await sendConfig();
-  const stock = await stockInfo(row.token);
+  const [config, stocks] = await Promise.all([sendConfig(), stockTokens().catch(() => [])]);
+  return publicLink(row, config.client, stocks);
+}
+
+type StockRow = Awaited<ReturnType<typeof stockTokens>>[number];
+
+async function publicLink(row: Row, client: PublicClient, stocks: StockRow[]): Promise<PublicLink> {
+  const stock = stocks.find((s) => s.address.toLowerCase() === row.token) ?? null;
   let status: LinkStatus;
   if (row.status === "claimed") status = "claimed";
   else if (row.status === "claiming" && Number(nowSeconds()) - (row.claiming_at ?? 0) < CLAIMING_STALE_SECONDS) status = "claiming";
   else {
     // The contract the gift was signed for, even if SEND_ADDRESS has moved on.
-    const health = await giftHealth(config.client, toGift(row), getAddress(row.contract), nowSeconds());
+    const health = await giftHealth(client, toGift(row), getAddress(row.contract), nowSeconds());
     // Nonce spent without a claim through us: cancelled by the sender, or claimed directly onchain.
     status = health === "used" ? "cancelled" : health;
   }
@@ -273,6 +280,65 @@ export async function readLink(id: string): Promise<PublicLink | null> {
     claimTx: row.claim_tx,
     claimedAt: row.claimed_at,
   };
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The sender's own view: setup for the send screen, and their links
+// ------------------------------------------------------------------------------------------------------------------
+
+export type SendSetup = {
+  live: boolean;
+  contract: string | null;
+  feeBps: number;
+  minFeeUsd: number;
+  minGiftUsd: number;
+  stocks: { address: string; symbol: string; name: string; decimals: number; priceUsd: number; imageUrl: string | null }[];
+};
+
+/** What the send screen needs: whether Send is live, the contract to sign for, the fee policy, and listed stocks. */
+export async function sendSetup(): Promise<SendSetup> {
+  const [config, stocks] = await Promise.all([sendConfig(), stockTokens().catch(() => [])]);
+  return {
+    live: Boolean(config.address),
+    contract: config.address,
+    feeBps: config.feeBps,
+    minFeeUsd: MIN_FEE_USD,
+    minGiftUsd: MIN_GIFT_USD,
+    stocks: stocks
+      .filter((s) => ALLOWED.has(s.address.toLowerCase()))
+      .map((s) => ({ address: getAddress(s.address), symbol: s.symbol, name: s.name.replace(/ • Robinhood Token$/, ""), decimals: s.decimals, priceUsd: s.priceUsd, imageUrl: s.imageUrl })),
+  };
+}
+
+/** How long one "show my links" signature stays good. */
+const LIST_SIGNATURE_SECONDS = 24 * 3_600;
+const LIST_LIMIT = 50;
+
+/** The sender's most recent links, newest first, after checking their "show my links" signature. */
+export async function listLinks(addressInput: string, issuedAt: number, signature: string): Promise<PublicLink[]> {
+  let address: Address;
+  try {
+    address = getAddress(addressInput);
+  } catch {
+    throw new SendError("The wallet address is not valid.");
+  }
+  const now = Number(nowSeconds());
+  if (!Number.isInteger(issuedAt) || issuedAt > now + 300 || now - issuedAt > LIST_SIGNATURE_SECONDS) throw new SendError("Sign again to see your links.", 401);
+  if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) throw new SendError("Sign again to see your links.", 401);
+  let signer: Address;
+  try {
+    signer = await recoverMessageAddress({ message: listMessage(address, issuedAt), signature: signature as Hex });
+  } catch {
+    throw new SendError("Sign again to see your links.", 401);
+  }
+  if (signer.toLowerCase() !== address.toLowerCase()) throw new SendError("Sign again to see your links.", 401);
+
+  const { results } = await (await db())
+    .prepare("SELECT * FROM send_links WHERE sender = ? ORDER BY created_at DESC LIMIT ?")
+    .bind(address.toLowerCase(), LIST_LIMIT)
+    .all<Row>();
+  const [config, stocks] = await Promise.all([sendConfig(), stockTokens().catch(() => [])]);
+  return Promise.all(results.map((row) => publicLink(row, config.client, stocks)));
 }
 
 // ------------------------------------------------------------------------------------------------------------------
