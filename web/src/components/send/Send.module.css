@@ -1,0 +1,448 @@
+/* Veul Send: the claim page and the gift card. Calm app tokens (globals.css) plus the landing's day sky on the card. */
+
+.page {
+  --gift-sky: linear-gradient(170deg, #021020 0%, #003666 34%, #008ed8 66%, #a1dff5 100%);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(80% 50% at 50% 0%, rgba(0, 142, 216, 0.12), transparent 70%), var(--bg);
+  color: var(--text);
+}
+
+.header {
+  width: 100%;
+  max-width: 440px;
+  padding: 18px 20px 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.brand svg {
+  width: 22px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.body {
+  width: 100%;
+  max-width: 440px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 28px;
+  animation: enter 0.45s var(--ease-out);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+}
+
+/* Gift card */
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--gift-sky);
+  color: #fff;
+  box-shadow: 0 30px 80px -30px rgba(0, 142, 216, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(120% 70% at 50% 120%, rgba(255, 255, 255, 0.55), transparent 60%);
+}
+
+/* A slow sheen across the card. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%);
+  animation: sheen 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-60%);
+  }
+  60%,
+  100% {
+    transform: translateX(60%);
+  }
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+.cardBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.cardBrand svg {
+  width: 18px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.cardMid {
+  margin-top: auto;
+}
+
+.cardFrom {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+}
+
+.cardValue {
+  font-family: var(--font-archivo), var(--font-display);
+  font-stretch: 125%;
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.3rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.cardBottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px;
+}
+
+.cardBottom img,
+.cardLogoFallback {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+}
+
+.cardLogoFallback {
+  display: grid;
+  place-items: center;
+  color: #003666;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.cardFoot {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* Below the card */
+.note {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.noteFrom {
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 4px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.whoDot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: linear-gradient(135deg, #1f5f86, #3aa0db);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.whoLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.steps {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.steps li::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+}
+
+.stepActive {
+  color: var(--text);
+}
+
+.steps .stepActive::before {
+  border-color: var(--lav);
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+.stepDone {
+  color: var(--muted);
+}
+
+.steps .stepDone::before {
+  border-color: var(--up);
+  background: var(--up);
+  box-shadow: inset 0 0 0 3px var(--bg);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: 22px;
+  display: grid;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s, opacity 0.18s;
+}
+
+.primary {
+  border: 0;
+  background: var(--text);
+  color: #0a0a0a;
+}
+
+.primary:hover {
+  background: #fff;
+}
+
+.secondary {
+  border: 1px solid var(--line-2);
+  background: none;
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--panel);
+}
+
+.primary:active,
+.secondary:active {
+  transform: scale(0.98);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid var(--lav);
+  outline-offset: 3px;
+}
+
+.safe {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+  text-align: center;
+}
+
+.safe b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.safe a {
+  color: var(--muted);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 138, 138, 0.08);
+  border: 1px solid rgba(255, 138, 138, 0.25);
+  color: var(--down);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Outcomes */
+.title {
+  margin: 0 0 8px;
+  font-family: var(--font-archivo), var(--font-display);
+  font-stretch: 125%;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.small {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.problem {
+  margin-top: 28px;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.success {
+  padding-top: 30px;
+  text-align: center;
+}
+
+.ring {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(87, 211, 140, 0.12);
+  color: var(--up);
+  font-size: 28px;
+  animation: pop 0.5s var(--ease-out);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.holding {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.holding img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.holdingRight {
+  margin-left: auto;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .card::after,
+  .ring,
+  .steps .stepActive::before {
+    animation: none;
+  }
+}

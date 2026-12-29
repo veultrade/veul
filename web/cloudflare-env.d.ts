@@ -36,6 +36,15 @@ interface CloudflareEnv {
   GEO_BLOCK?: string;
   /** Private key of the poster: it may only post roots on the claims contract, within its limits. Secret. */
   CLAIMS_POSTER_KEY?: string;
+  /** Veul Send: the VeulSend contract (plain var). Send stays closed until it is set. */
+  SEND_ADDRESS?: string;
+  /** Veul Send: private key of the relayer that submits claims and pays their gas. Holds only a small ETH float. Secret. */
+  SEND_RELAYER_KEY?: string;
+  /** Veul Send fee in basis points of the gift (plain var). "0" during the free launch period; later "50" (min fee below). */
+  SEND_FEE_BPS?: string;
+  /** Most relayed claims per day, over all senders (default 300), and per sender (default 20). Bounds relayer gas. */
+  SEND_DAILY_RELAYS?: string;
+  SEND_SENDER_DAILY_RELAYS?: string;
   /** Per-IP rate limits (wrangler.jsonc "ratelimits"): /api/rpc, and the other public API routes. */
   RPC_LIMIT?: RateLimit;
   API_LIMIT?: RateLimit;
