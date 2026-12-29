@@ -85,7 +85,7 @@ function Footer() {
         </div>
         <p className={styles.footerNote}>
           Memecoins can lose all of their value. Stock tokens are issued by Robinhood, not by Veul, and follow their stocks up and down. Veul is not available to US
-          persons. Figures shown on this site are samples until launch. Nothing here is financial advice.
+          persons. The swap and stock bag shown on this site are examples. Nothing here is financial advice.
         </p>
       </div>
     </footer>
