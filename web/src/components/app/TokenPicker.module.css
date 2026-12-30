@@ -209,6 +209,12 @@
   color: var(--faint);
 }
 
+.keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
 @media (max-width: 600px) {
   .keys {
     display: none;

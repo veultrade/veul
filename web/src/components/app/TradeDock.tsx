@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PAYBACK_TICKERS, formatAmount, formatFixed } from "@/lib/tokens";
@@ -54,7 +55,9 @@ function Idle() {
 
       <section className={styles.group} aria-label="Get started">
         <a href={siteUrl("/#how")} className={styles.item}>
-          <span className={styles.icon}>↺</span>
+          <span className={styles.icon} aria-hidden="true">
+            <RefreshCcw size={14} strokeWidth={2} />
+          </span>
           How Veul pays you back
         </a>
         {suggestions.map((token) => (

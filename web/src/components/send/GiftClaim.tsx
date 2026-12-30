@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getAddress, type Hex } from "viem";
@@ -220,7 +221,7 @@ function Done({ link, card, mine }: { link: PublicLink; card: React.ReactNode; m
     <Screen>
       <div className={styles.success}>
         <div className={styles.ring} aria-hidden="true">
-          ✓
+          <Check size={30} strokeWidth={2.25} />
         </div>
         <h1 className={styles.title}>It&apos;s yours</h1>
         <p className={styles.muted}>{link.fromName ? `${link.fromName}'s gift` : "Your gift"} landed in your wallet.</p>

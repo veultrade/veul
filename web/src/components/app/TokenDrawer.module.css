@@ -129,6 +129,12 @@
   letter-spacing: -0.03em;
 }
 
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .up {
   color: var(--up);
 }

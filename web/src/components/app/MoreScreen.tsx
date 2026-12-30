@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { appPath, siteUrl } from "@/lib/urls";
 import calm from "./Calm.module.css";
@@ -23,9 +24,7 @@ export function MoreScreen() {
                 <strong>{label}</strong>
                 <small>{note}</small>
               </span>
-              <span className={calm.muted} aria-hidden="true">
-                →
-              </span>
+              <ChevronRight className={calm.muted} aria-hidden="true" size={18} strokeWidth={1.75} />
             </Link>
           </li>
         ))}

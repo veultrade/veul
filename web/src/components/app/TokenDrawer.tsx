@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDownRight, ArrowUpRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchTrades, type Trade } from "@/lib/gecko-client";
 import { getJson, type MarketToken, type TokenResponse, type TokenSafety } from "@/lib/market";
@@ -106,7 +107,7 @@ export function TokenDrawer() {
                   <span>{token.pool ? `${token.pool.quoteSymbol} pool · Uniswap ${token.pool.version}` : "No Uniswap pool"}</span>
                 </div>
                 <button type="button" className={styles.close} onClick={closeDrawer} aria-label="Close">
-                  ✕
+                  <X aria-hidden="true" size={18} strokeWidth={1.75} />
                 </button>
               </div>
 
@@ -114,8 +115,8 @@ export function TokenDrawer() {
                 <Flash value={token.priceUsd} className={styles.big}>
                   {formatPrice(token.priceUsd)}
                 </Flash>
-                <span className={up ? styles.up : styles.down}>
-                  {up ? "↗" : "↘"} {Math.abs(token.change24h).toFixed(2)}% today
+                <span className={`${styles.change} ${up ? styles.up : styles.down}`}>
+                  {up ? <ArrowUpRight aria-hidden="true" size={15} strokeWidth={2} /> : <ArrowDownRight aria-hidden="true" size={15} strokeWidth={2} />} {Math.abs(token.change24h).toFixed(2)}% today
                 </span>
                 <MoveNote token={token} />
               </div>

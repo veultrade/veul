@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -25,6 +26,12 @@ type SortKey = "rank" | "price" | "change" | "volume" | "liquidity" | "age" | "r
 const RISK_ORDER: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
 
 type Row = { token: MarketToken; rank: number; risk: RiskLevel };
+
+/** Sort direction for a column header: both arrows until the column is the active sort. */
+function SortIcon({ active, down }: { active: boolean; down: boolean }) {
+  const Icon = !active ? ArrowUpDown : down ? ArrowDown : ArrowUp;
+  return <Icon size={12} strokeWidth={2} />;
+}
 
 export function DiscoverScreen() {
   const router = useRouter();
@@ -83,7 +90,9 @@ export function DiscoverScreen() {
     <th scope="col" className={className} aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"}>
       <button type="button" className={`${styles.sort} ${sort.key === key ? styles.sortOn : ""}`} onClick={() => sortBy(key)}>
         {label}
-        <span aria-hidden="true">{sort.key === key ? (sort.down ? "↓" : "↑") : "↕"}</span>
+        <span aria-hidden="true">
+          <SortIcon active={sort.key === key} down={sort.down} />
+        </span>
       </button>
     </th>
   );
@@ -235,7 +244,9 @@ export function DiscoverScreen() {
                     <RiskBadge level={level} />
                   </td>
                   <td className={styles.colAction}>
-                    <span className={styles.trade}>Trade →</span>
+                    <span className={styles.trade}>
+                      Trade <ArrowRight aria-hidden="true" size={13} strokeWidth={2} />
+                    </span>
                   </td>
                 </tr>
               ))}

@@ -249,7 +249,7 @@
 }
 
 .sort span {
-  font-size: 10px;
+  display: inline-flex;
   opacity: 0.5;
 }
 
@@ -335,7 +335,9 @@
 
 /* "Trade →" appears on the row the pointer is on. */
 .trade {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 10px;
   border-radius: 6px;
   font-size: 12px;

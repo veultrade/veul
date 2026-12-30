@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, CornerDownLeft } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getJson, type MarketToken, type TokenResponse } from "@/lib/market";
 import { formatPrice, formatUsd } from "@/lib/tokens";
@@ -186,8 +187,13 @@ export function TokenPicker({ open, onClose, onPick }: { open: boolean; onClose:
         </div>
 
         <p className={styles.keys} aria-hidden="true">
-          <span>↑ ↓ move</span>
-          <span>↵ open</span>
+          <span>
+            <ArrowUp size={11} strokeWidth={2} />
+            <ArrowDown size={11} strokeWidth={2} /> move
+          </span>
+          <span>
+            <CornerDownLeft size={11} strokeWidth={2} /> open
+          </span>
           <span>esc close</span>
         </p>
       </div>
