@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatPrice } from "@/lib/tokens";
+import { siteUrl } from "@/lib/urls";
 import { parseOrder, type ParsedOrder } from "@/lib/agent-parse";
 import { useBag } from "./BagStore";
 import { useMarket } from "./MarketProvider";
@@ -9,18 +10,19 @@ import { CopyButton } from "./CopyButton";
 import screens from "./Screens.module.css";
 import styles from "./Features.module.css";
 
-// Package name and key format are placeholders until the API exists.
+// The live MCP server (2026-12-30): remote Streamable HTTP, no key. Same config as the docs page.
+// Broken over lines so it fits the half-width panel without scrolling.
 const MCP_CONFIG = `{
   "mcpServers": {
     "veul": {
-      "command": "npx",
-      "args": ["-y", "@veul/mcp"],
-      "env": { "VEUL_API_KEY": "sk_live_..." }
+      "type": "http",
+      "url": "https://veul.trade/mcp"
     }
   }
 }`;
 
-const TOOLS = ["get_quote", "swap", "risk_check", "get_bag", "set_payback_stock"];
+// Must match the tool names in lib/server/mcp-tools.ts.
+const TOOLS = ["get_market", "get_swap_limits", "get_quote", "prepare_sell", "build_swap", "record_swap", "get_paybacks", "get_claim", "build_claim"];
 const EXAMPLES = ["Buy $20 of NVDA if it drops 5%", "Sell 0.05 ETH of TSLA when it is up 10%", "Buy $50 of SPY"];
 
 type Message = { id: number; from: "me" | "bot"; text: string; order?: ParsedOrder };
@@ -32,8 +34,8 @@ function describeAmount(order: ParsedOrder) {
 }
 
 /**
- * Agents: (1) connect your own AI agent through MCP or the API and still earn stock paybacks,
- * (2) a chat that turns a sentence into a conditional order. Preview only: nothing is placed or signed.
+ * Agents: (1) a chat that turns a sentence into a conditional order (preview only: nothing is placed or signed),
+ * (2) connect your own AI agent through the live MCP server, (3) API keys (not built yet; the public API needs none).
  */
 export function AgentsScreen() {
   const bag = useBag();
@@ -131,17 +133,23 @@ export function AgentsScreen() {
         <section className={styles.panel} aria-labelledby="mcp-title">
           <div className={styles.panelHead}>
             <h2 id="mcp-title">Connect your AI agent</h2>
-            <span className={`mono ${styles.tag}`}>Coming soon</span>
+            <span className={`mono ${styles.tag} ${styles.tagLive}`}>Live</span>
           </div>
-          <p>Add Veul to Claude, Cursor or any MCP client. Your agent can quote, check risk and swap on Robinhood Chain; the paybacks land in your stock bag.</p>
+          <p>
+            Add Veul to Claude, Cursor or any MCP client. Your agent can read prices, quote, build swaps and claims, and check paybacks on Robinhood Chain. You still sign every
+            transaction in your wallet, and agent trades earn the same 0.25%.
+          </p>
           <pre className={styles.code}>{MCP_CONFIG}</pre>
           <div className={styles.chips}>
             {TOOLS.map((tool) => (
               <span key={tool}>{tool}</span>
             ))}
           </div>
-          <div>
+          <div className={styles.actions}>
             <CopyButton value={MCP_CONFIG} label="Copy config" />
+            <a className="btn btn-quiet btn-sm" href={siteUrl("/docs#agents")}>
+              Agent docs
+            </a>
           </div>
         </section>
 
@@ -151,6 +159,13 @@ export function AgentsScreen() {
             <span className={`mono ${styles.tag}`}>Coming soon</span>
           </div>
           <p>For bots and scripts. Each key has its own spending limit per day and can only trade from your Veul wallet. You can revoke a key any time.</p>
+          <p>
+            Until then, the public HTTP API works without a key:{" "}
+            <a href={siteUrl("/openapi.json")} className={styles.inlineLink}>
+              openapi.json
+            </a>
+            .
+          </p>
           <ul className={styles.list}>
             <li>
               <span className={styles.grow}>

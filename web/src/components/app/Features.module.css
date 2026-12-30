@@ -217,6 +217,24 @@
   border-radius: 99px;
 }
 
+/* A feature that works today: solid green instead of the dashed "not yet" look. */
+.tagLive {
+  color: var(--up);
+  border: 1px solid color-mix(in oklch, var(--up) 40%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inlineLink {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Address / code box with a copy button */
 .copyRow {
   display: flex;

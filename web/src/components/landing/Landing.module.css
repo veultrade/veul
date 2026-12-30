@@ -995,6 +995,38 @@
   font-size: 0.8125rem;
 }
 
+/* More than a swap: three equal tiles, facts and a link pinned to the bottom of each. */
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 48px;
+}
+
+.moreFoot {
+  display: grid;
+  gap: 24px;
+}
+
+.moreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: var(--black);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.moreLink svg {
+  transition: transform 0.2s var(--ease);
+}
+
+.moreLink:hover svg {
+  transform: translateX(3px);
+}
+
 .root .contract {
   display: grid;
   gap: 4px;
@@ -1457,6 +1489,7 @@
 
 @media (max-width: 960px) {
   .features,
+  .moreGrid,
   .faq,
   .footerTop,
   .tileWide {

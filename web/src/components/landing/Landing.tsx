@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { appUrl } from "@/lib/urls";
 import { Estimator } from "./Estimator";
 import { FAQS } from "./faqs";
@@ -13,7 +13,7 @@ import styles from "./Landing.module.css";
  * The landing in the Elyx look (2026-12-23). The hero is one "day" gradient, black into navy, blue, sky and
  * white, with a dotted planet horizon and the product window sitting across the change, so the dark hero flows
  * into the white section below. Then: white feature tiles, a marine "how it works" band under a sky glow, the
- * stocks on black, the FAQ on white, a closing call and the dusk footer. Sections rise in as they scroll into view.
+ * other live features on white, the stocks on black, the FAQ on white, a closing call and the dusk footer. Sections rise in as they scroll into view.
  * The v3 halftone landing is kept in components/v3.
  */
 
@@ -42,6 +42,44 @@ const JOB = ["Reading today's swaps", "Checking every fee onchain", "Posting the
 // Seven sample days of paybacks; heights are the share of the tallest day.
 const DAYS = [38, 62, 45, 80, 100, 54, 70];
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// The other live features, beyond the payback (2026-12-30). Only what works today: Rewards and the order
+// agent stay off the landing until they are live.
+const MORE = [
+  {
+    title: "Send stock with a link",
+    text: "Gift a stock token to anyone. They sign in with email or Google and it moves from your wallet to theirs, with no gas for either of you.",
+    facts: [
+      ["They sign in with", "Email or Google"],
+      ["Gas", "None"],
+      ["Until claimed", "Cancel any time"],
+    ],
+    href: appUrl("/send"),
+    cta: "Send stock",
+  },
+  {
+    title: "Check a token before you swap",
+    text: "Every token in Markets carries a risk check, so you see who holds it and how it trades before you sign.",
+    facts: [
+      ["Honeypot", "Checked"],
+      ["Top 10 holders", "Share shown"],
+      ["Snipers, bundled buys", "Counted"],
+    ],
+    href: appUrl(),
+    cta: "Open Markets",
+  },
+  {
+    title: "Built for AI agents",
+    text: "Agents can read prices, quote, build swaps and check paybacks through Veul. You still sign every swap, and agent trades earn the same 0.25%.",
+    facts: [
+      ["MCP server", "veul.trade/mcp"],
+      ["HTTP API", "OpenAPI 3.1"],
+      ["Past the free limit", "0.01 USDG, x402"],
+    ],
+    href: "/docs#agents",
+    cta: "Read the agent docs",
+  },
+] as const;
 
 /** Stagger index for .rise children, read by the CSS as --i. */
 const at = (index: number) => ({ "--i": index }) as React.CSSProperties;
@@ -248,6 +286,39 @@ export function Landing() {
               <Button href={appUrl()} icon>
                 Start swapping
               </Button>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* ---------- More than a swap: the other live features, on white ---------- */}
+        <Reveal as="section" className={styles.sectionWhite} data-tone="light" id="features">
+          <div className={styles.container}>
+            <header className={`${styles.sectionHeader} ${styles.rise}`}>
+              <h2 className={styles.sectionTitle}>More than a swap</h2>
+              <p className={styles.lead}>The same app sends stock to friends, checks a token before you buy it and works with your AI agent.</p>
+            </header>
+            <div className={styles.moreGrid}>
+              {MORE.map((feature, index) => (
+                <article key={feature.title} className={`${styles.tile} ${styles.rise}`} style={at(index + 1)}>
+                  <div className={styles.tileCopy}>
+                    <h3>{feature.title}</h3>
+                    <p>{feature.text}</p>
+                  </div>
+                  <div className={styles.moreFoot}>
+                    <dl className={styles.checks}>
+                      {feature.facts.map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <a className={styles.moreLink} href={feature.href}>
+                      {feature.cta} <ArrowRight aria-hidden="true" size={15} strokeWidth={1.75} />
+                    </a>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </Reveal>

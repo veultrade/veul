@@ -50,6 +50,7 @@ export function SiteHeader({ heroCta = false }: { heroCta?: boolean }) {
         <Wordmark name="Veul" href="/" />
         <nav className={styles.nav} aria-label="Main">
           <Link href="/#how">How it works</Link>
+          <Link href="/#features">Features</Link>
           <Link href="/#stocks">Stocks</Link>
           <Link href="/docs">Docs</Link>
           <Link href="/#faq">FAQ</Link>
