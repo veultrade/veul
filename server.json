@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.veultrade/veul",
+  "title": "Veul",
+  "description": "Swap tokens on Robinhood Chain through Uniswap and earn 0.25% of every trade back in stock.",
+  "version": "1.0.0",
+  "websiteUrl": "https://veul.trade/docs#agents",
+  "repository": {
+    "url": "https://github.com/veultrade/veul",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://veul.trade/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://veul.trade/apple-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["180x180"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://veul.trade/mcp"
+    }
+  ]
+}

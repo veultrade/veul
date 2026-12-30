@@ -14,3 +14,8 @@ data/
 
 node_modules/
 .DS_Store
+
+# MCP Registry publisher: the binary and the login tokens it writes to the working folder
+mcp-publisher.exe
+mcp-publisher.tar.gz
+.mcpregistry_*
