@@ -1,4 +1,4 @@
-import { fail, json, rateLimited } from "@/lib/server/http";
+import { fail, json, rateLimited, withPaymentResponse } from "@/lib/server/http";
 import { quote } from "@/lib/server/quote";
 import { resolveToken } from "@/lib/server/resolve-token";
 
@@ -9,7 +9,7 @@ const AMOUNT = /^\d{1,12}(\.\d{1,18})?$/;
  * The app also sends the pool it already knows (pool, version, quote, createdAt, symbol), so a quote needs
  * no data-API call. Without those, the token is looked up.
  */
-export async function GET(request: Request) {
+export const GET = withPaymentResponse(async function get(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   const params = new URL(request.url).searchParams;
@@ -35,4 +35,4 @@ export async function GET(request: Request) {
     if (/revert|execution reverted/i.test(message)) return fail(new Error("The pool cannot fill this amount. Try a smaller trade."), 422);
     return fail(error);
   }
-}
+});

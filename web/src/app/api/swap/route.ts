@@ -1,6 +1,6 @@
 import { geoBlocked } from "@/lib/server/geo";
 import { getAddress, type Address, type Hex } from "viem";
-import { ADDRESS, fail, json, rateLimited } from "@/lib/server/http";
+import { ADDRESS, fail, json, rateLimited, withPaymentResponse } from "@/lib/server/http";
 import { resolveToken, type TokenRef } from "@/lib/server/resolve-token";
 import { buildSwap, prepareSell, swapConfig } from "@/lib/server/swap";
 import { ethPriceUsd } from "@/lib/server/quote";
@@ -9,7 +9,7 @@ import type { PermitSingle } from "@/lib/swap/encode";
 const AMOUNT = /^\d{1,12}(\.\d{1,18})?$/;
 
 /** GET /api/swap?account=0x… — may this wallet make real swaps, and the per-trade cap. */
-export async function GET(request: Request) {
+export const GET = withPaymentResponse(async function get(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   // Not offered in blocked regions (lib/server/geo.ts).
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const account = new URL(request.url).searchParams.get("account");
   const config = await swapConfig(account && ADDRESS.test(account) ? account : null);
   return json({ enabled: config.enabled, reason: config.reason, maxEth: config.maxEth });
-}
+});
 
 type Body = TokenRef & {
   step?: "prepare" | "build";
@@ -37,7 +37,7 @@ type Body = TokenRef & {
  * - step "prepare" (sells): approval needed? plus the Permit2 permit to sign.
  * - step "build": the router transaction, simulated from the trader's wallet. The trader signs and sends it.
  */
-export async function POST(request: Request) {
+export const POST = withPaymentResponse(async function post(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   // Not offered in blocked regions (lib/server/geo.ts).
@@ -103,4 +103,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return fail(error, 422);
   }
-}
+});

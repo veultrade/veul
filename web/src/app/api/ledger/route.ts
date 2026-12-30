@@ -1,9 +1,9 @@
 import { getAddress } from "viem";
 import { walletLedger } from "@/lib/server/ledger";
-import { ADDRESS, fail, json, rateLimited } from "@/lib/server/http";
+import { ADDRESS, fail, json, rateLimited, withPaymentResponse } from "@/lib/server/http";
 
 /** GET /api/ledger?account=0x… — verified swaps and payback totals of one wallet (public onchain data). */
-export async function GET(request: Request) {
+export const GET = withPaymentResponse(async function get(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   const account = new URL(request.url).searchParams.get("account") ?? "";
@@ -13,4 +13,4 @@ export async function GET(request: Request) {
   } catch (error) {
     return fail(error);
   }
-}
+});

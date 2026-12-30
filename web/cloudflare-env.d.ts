@@ -14,6 +14,12 @@ interface CloudflareEnv {
   CLAIMS_TOKEN?: string;
   /** Wallet that receives the 0.5% fee. Real swaps stay off until it is set. */
   FEE_WALLET?: string;
+  /** Wallet that receives x402 payments for API requests past the free limit. Defaults to FEE_WALLET. */
+  X402_PAY_TO?: string;
+  /** Price of one paid API request in USDG (default "0.01"). */
+  X402_PRICE_USDG?: string;
+  /** x402 facilitator that settles payments (default https://x402.primer.systems). */
+  X402_FACILITATOR_URL?: string;
   /** Comma-separated wallets allowed to make real swaps while testing. */
   SWAP_OWNERS?: string;
   /** "on": any wallet can make real swaps (launch L5); otherwise SWAP_OWNERS only. */

@@ -7,7 +7,7 @@ import styles from "./docs.module.css";
 
 export const metadata: Metadata = {
   title: "Docs · Veul",
-  description: "How Veul works: getting started, fees and limits, safety, contract addresses, FAQ and changelog.",
+  description: "How Veul works: getting started, fees and limits, safety, contract addresses, agent access (MCP, API, x402), FAQ and changelog.",
 };
 
 /**
@@ -25,6 +25,7 @@ const SECTIONS = [
   { id: "limits", label: "Fees and limits" },
   { id: "safety", label: "Safety and risks" },
   { id: "contracts", label: "Contracts" },
+  { id: "agents", label: "For agents" },
   { id: "faq", label: "FAQ" },
   { id: "changelog", label: "Changelog" },
 ];
@@ -43,7 +44,27 @@ const CONTRACTS = [
   { name: "USDG (paybacks are counted in it)", address: "0x5fc5360d0400a0fd4f2af552add042d716f1d168" },
 ];
 
+const MCP_CONFIG = `{
+  "mcpServers": {
+    "veul": { "type": "http", "url": "https://veul.trade/mcp" }
+  }
+}`;
+
+const AGENT_TOOLS = [
+  { name: "get_market", text: "Live stock token prices, the four payback stocks and ETH in USD." },
+  { name: "get_quote", text: "An onchain Uniswap quote with the 0.5% fee included." },
+  { name: "build_swap", text: "The swap transaction, simulated from your wallet. Sells call prepare_sell first for the Permit2 signature." },
+  { name: "record_swap", text: "Report the confirmed hash so the 0.25% payback is counted." },
+  { name: "get_claim", text: "What a wallet can claim now, and how much stock it buys." },
+  { name: "build_claim", text: "The claim transaction, into a stock or as USDG." },
+];
+
 const CHANGELOG = [
+  {
+    date: "30 December 2026",
+    title: "Agent access",
+    text: "A remote MCP server at veul.trade/mcp, an OpenAPI description of the public API, llms.txt, and x402 payments for requests past the free limit.",
+  },
   {
     date: "29 December 2026",
     title: "Public launch",
@@ -80,7 +101,7 @@ export default function DocsPage() {
         <article className={styles.body}>
           <h1>Docs</h1>
           <p className={styles.lead}>
-            Veul is the swap app on Robinhood Chain that pays you back in stocks. This page covers how it works, what it costs and what can go wrong. Last updated 29
+            Veul is the swap app on Robinhood Chain that pays you back in stocks. This page covers how it works, what it costs, what can go wrong and how agents can use it. Last updated 30
             December 2026.
           </p>
 
@@ -196,6 +217,42 @@ export default function DocsPage() {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section id="agents">
+            <h2>For agents</h2>
+            <p>
+              AI agents can use Veul the same way the app does: read prices, quote, build a swap or a claim, and record it. Veul only returns unsigned transactions.
+              Your agent signs and sends them with its own wallet, and every trade stays under the same per-trade limit.
+            </p>
+            <h3>MCP server</h3>
+            <p>
+              Add <code>https://veul.trade/mcp</code> to any MCP client (Streamable HTTP, no login). For example, in a client that reads <code>mcpServers</code>:
+            </p>
+            <pre className={styles.code}>
+              <code>{MCP_CONFIG}</code>
+            </pre>
+            <dl className={`${styles.facts} ${styles.tools}`}>
+              {AGENT_TOOLS.map((tool) => (
+                <div key={tool.name}>
+                  <dt>{tool.name}</dt>
+                  <dd>{tool.text}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3>HTTP API</h3>
+            <p>
+              The same calls are plain JSON over HTTP, described in <a href="/openapi.json">openapi.json</a>. A short summary for language models is at{" "}
+              <a href="/llms.txt">llms.txt</a>. The flow is quote, build, sign and send, then record: <code>GET /api/quote</code>, <code>POST /api/swap</code>,
+              your wallet, <code>POST /api/ledger/record</code>.
+            </p>
+            <h3>Limits and x402</h3>
+            <p>
+              Requests are free up to a per-minute limit for each IP. Past it, the API answers <code>402 Payment Required</code> with an x402 price instead of
+              making you wait: 0.01 USDG per request on Robinhood Chain (<code>eip155:4663</code>). Your agent signs a USDG transfer authorization (EIP-3009,
+              no gas), sends it in the <code>PAYMENT-SIGNATURE</code> header, and the request is served once the payment settles. Over MCP the price comes back as
+              a tool result and the payment goes in <code>_meta[&quot;x402/payment&quot;]</code>. Under the limit nothing is charged.
+            </p>
           </section>
 
           <section id="faq">

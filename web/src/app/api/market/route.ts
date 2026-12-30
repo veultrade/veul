@@ -4,7 +4,7 @@ import { topRoutes } from "@/lib/server/dexscreener";
 import { newTokens, trendingTokens } from "@/lib/server/gecko";
 import { gmgnAvailable, gmgnLists } from "@/lib/server/gmgn";
 import { stockTokens } from "@/lib/server/stocks";
-import { fail, json, rateLimited } from "@/lib/server/http";
+import { fail, json, rateLimited, withPaymentResponse } from "@/lib/server/http";
 import { ethPriceUsd } from "@/lib/server/quote";
 
 const FRESH_SECONDS = 60;
@@ -17,7 +17,7 @@ type Edge = { match(request: Request): Promise<Response | undefined>; put(reques
  * Fresh copy: kept 60 s in Cloudflare's edge cache, so visitors in a region share one set of upstream calls.
  * Stale copy: the last good answer for each list, used when a source refuses (rate limits on shared IPs).
  */
-export async function GET(request: Request) {
+export const GET = withPaymentResponse(async function get(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   const edge = (globalThis as { caches?: { default?: Edge } }).caches?.default;
@@ -84,4 +84,4 @@ export async function GET(request: Request) {
   } catch (error) {
     return fail(error);
   }
-}
+});

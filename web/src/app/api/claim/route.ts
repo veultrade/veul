@@ -1,6 +1,6 @@
 import { geoBlocked } from "@/lib/server/geo";
 import { getAddress, parseUnits, type Address } from "viem";
-import { ADDRESS, fail, json, rateLimited } from "@/lib/server/http";
+import { ADDRESS, fail, json, rateLimited, withPaymentResponse } from "@/lib/server/http";
 import { buildClaim, buildUsdgClaim, claimQuote, claimStatus } from "@/lib/server/claims";
 import { PAYBACK_TICKERS } from "@/lib/tokens";
 
@@ -9,7 +9,7 @@ const TICKERS = PAYBACK_TICKERS as readonly string[];
 /**
  * GET /api/claim?account=0x…&ticker=NVDA — what the wallet can claim now, and roughly how much stock that buys.
  */
-export async function GET(request: Request) {
+export const GET = withPaymentResponse(async function get(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   const params = new URL(request.url).searchParams;
@@ -29,14 +29,14 @@ export async function GET(request: Request) {
   } catch (error) {
     return fail(error);
   }
-}
+});
 
 /**
  * POST /api/claim { account, ticker, slippageBps } — the claim transaction, simulated from the wallet first.
  * ticker "USDG" claims the USDG itself (no swap, no minimum).
  * The wallet signs and sends it; the server never holds keys.
  */
-export async function POST(request: Request) {
+export const POST = withPaymentResponse(async function post(request: Request) {
   const limited = await rateLimited(request);
   if (limited) return limited;
   // Not offered in blocked regions (lib/server/geo.ts).
@@ -59,4 +59,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return fail(error, 422);
   }
-}
+});

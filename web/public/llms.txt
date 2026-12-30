@@ -1,0 +1,39 @@
+# Veul
+
+> Veul is the swap app on Robinhood Chain (chain id 4663) that pays you back in stocks. Swaps route through Uniswap; 0.5% of each swap is the fee, and 0.25% of the trade comes back to the trader as USDG, claimable daily as USDG or as NVDA, SPY, TSLA or GOOGL stock tokens. Veul never holds keys and never sends transactions: it returns unsigned, simulated transactions that the trader's own wallet signs and sends.
+
+Agents can use Veul through a remote MCP server or plain HTTP. Requests are free up to a per-minute limit per IP; past it the API answers HTTP 402 with an x402 price (0.01 USDG on eip155:4663, scheme "exact", EIP-3009, no gas for the payer) instead of making the caller wait.
+
+## Use it
+
+- [MCP server](https://veul.trade/mcp): Streamable HTTP, stateless, no login. Tools: get_market, get_swap_limits, get_quote, prepare_sell, build_swap, record_swap, get_paybacks, get_claim, build_claim
+- [OpenAPI description](https://veul.trade/openapi.json): the public HTTP API
+- [Docs for agents](https://veul.trade/docs#agents): MCP setup, the swap flow, limits and x402
+
+## Swap flow
+
+1. GET /api/quote?token=<address>&side=buy|sell&amount=<decimal>: onchain quote with the fee included. A buy pays ETH; a sell pays the token.
+2. Sells only: POST /api/swap {"step":"prepare","side":"sell",...}: an approval transaction to send first if needed, and a Permit2 permit to sign (EIP-712).
+3. POST /api/swap {"step":"build",...}: the Universal Router transaction ({to, data, value, gas}), simulated from the account. Sign and send it with your wallet.
+4. POST /api/ledger/record {"txHash":"0x..."}: report the confirmed swap so the payback is counted (200 recorded, 202 retry soon, 422 does not qualify).
+5. Paybacks are posted to the claims contract once a day around 00:00 UTC. GET /api/claim?account=0x...&ticker=NVDA shows what is claimable; POST /api/claim {"account","ticker"} returns the claim transaction to sign.
+
+## Limits
+
+- One trade is at most 0.5 ETH for now (GET /api/swap?account=0x... returns the current cap) and earns at most 25 USDG back.
+- A claim into a stock needs at least 1 USDG; a claim as USDG has no minimum.
+- Veul is not offered to US persons or in restricted regions (see https://veul.trade/terms).
+
+## Contracts (Robinhood Chain)
+
+- Veul claims (VeulClaimsV3): 0xee03b98faf05014f699258cd651b2b7eddb54009
+- Uniswap Universal Router: 0x8876789976decbfcbbbe364623c63652db8c0904
+- Permit2: 0x000000000022D473030F116dDEE9F6B43aC78BA3
+- USDG: 0x5fc5360d0400a0fd4f2af552add042d716f1d168
+
+## Optional
+
+- [Docs](https://veul.trade/docs): how paybacks move from a swap to a claim, safety and risks, FAQ, changelog
+- [Source code](https://github.com/veultrade/veul)
+- [Terms](https://veul.trade/terms) and [Privacy](https://veul.trade/privacy)
+- Contact: hello@veul.trade, X @veultrade

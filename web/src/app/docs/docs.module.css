@@ -217,6 +217,32 @@
   font-weight: 500;
 }
 
+/* For agents: a config sample, and inline code in running text. */
+.code {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+/* Tool names are identifiers: keep their case. */
+.tools dt {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.body p code {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
 .contracts {
   display: grid;
   border-top: 1px solid var(--glass-line);

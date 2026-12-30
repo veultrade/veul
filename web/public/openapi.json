@@ -1,0 +1,980 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Veul API",
+    "version": "1.0.0",
+    "summary": "Swap on Robinhood Chain through Uniswap and get 0.25% back in stocks.",
+    "description": "Public API of Veul (https://veul.trade). Veul never holds keys: swap and claim endpoints return unsigned transactions, simulated from the account, that the caller's own wallet signs and sends. Requests are free up to a per-minute limit per IP; past it, endpoints answer 402 with an x402 price (0.01 USDG on eip155:4663, scheme exact, EIP-3009). The same calls are available as MCP tools at https://veul.trade/mcp.",
+    "contact": {
+      "email": "hello@veul.trade",
+      "url": "https://veul.trade/docs#agents"
+    },
+    "termsOfService": "https://veul.trade/terms"
+  },
+  "servers": [
+    {
+      "url": "https://veul.trade"
+    }
+  ],
+  "paths": {
+    "/api/market": {
+      "get": {
+        "operationId": "getMarket",
+        "summary": "Live prices: stock tokens, payback stocks, ETH in USD, trending and new tokens",
+        "responses": {
+          "200": {
+            "description": "Market data",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Market"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    },
+    "/api/quote": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "Onchain quote through Uniswap, 0.5% fee included",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            },
+            "description": "Token contract address on Robinhood Chain (stock addresses are in /api/market)."
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "buy",
+                "sell"
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,12}(\\.\\d{1,18})?$",
+              "description": "Decimal amount of what you pay: ETH for a buy, the token for a sell."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quote",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    },
+    "/api/swap": {
+      "get": {
+        "operationId": "getSwapLimits",
+        "summary": "Whether real swaps are open for a wallet, and the per-trade cap in ETH",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Limits",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "maxEth": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "buildSwap",
+        "summary": "Prepare a sell (Permit2 permit to sign) or build the swap transaction",
+        "description": "step \"prepare\" (sells only): returns an approval transaction to send first if Permit2 is not approved yet, and the Permit2 permit to sign with EIP-712. step \"build\": returns the Universal Router transaction, simulated from the account. Sells pass the signed permit. After sending, report the hash to /api/ledger/record.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account",
+                  "token",
+                  "side",
+                  "amount"
+                ],
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "prepare",
+                      "build"
+                    ],
+                    "default": "build"
+                  },
+                  "account": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "token": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "buy",
+                      "sell"
+                    ]
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}(\\.\\d{1,18})?$",
+                    "description": "Decimal amount of what you pay: ETH for a buy, the token for a sell."
+                  },
+                  "slippageBps": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 2000,
+                    "default": 300
+                  },
+                  "expectedOut": {
+                    "type": "string",
+                    "description": "amountOut from the quote; the build fails if the price moved more than the slippage."
+                  },
+                  "permit": {
+                    "type": "object",
+                    "description": "Sells: the permit returned by step prepare."
+                  },
+                  "signature": {
+                    "type": "string",
+                    "description": "Sells: EIP-712 signature of the permit."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prepared sell or built transaction",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tx": {
+                      "$ref": "#/components/schemas/Transaction"
+                    },
+                    "quote": {
+                      "$ref": "#/components/schemas/Quote"
+                    },
+                    "minOut": {
+                      "type": "string"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "451": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    },
+    "/api/ledger/record": {
+      "post": {
+        "operationId": "recordSwap",
+        "summary": "Report a confirmed swap so its payback is counted (checked onchain)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "txHash"
+                ],
+                "properties": {
+                  "txHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded, or already recorded",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Not confirmed yet; retry in a few seconds"
+          },
+          "422": {
+            "description": "The transaction does not qualify"
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    },
+    "/api/ledger": {
+      "get": {
+        "operationId": "getPaybacks",
+        "summary": "Verified swaps and payback totals of a wallet",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet ledger",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    },
+    "/api/claim": {
+      "get": {
+        "operationId": "getClaim",
+        "summary": "USDG claimable now, and roughly how much of a stock it buys",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          },
+          {
+            "name": "ticker",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NVDA",
+                "SPY",
+                "TSLA",
+                "GOOGL"
+              ],
+              "default": "NVDA"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim status",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "buildClaim",
+        "summary": "The claim transaction, into a stock or as USDG, simulated from the wallet",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account",
+                  "ticker"
+                ],
+                "properties": {
+                  "account": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  },
+                  "ticker": {
+                    "type": "string",
+                    "enum": [
+                      "NVDA",
+                      "SPY",
+                      "TSLA",
+                      "GOOGL",
+                      "USDG"
+                    ]
+                  },
+                  "slippageBps": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 500,
+                    "default": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Claim transaction",
+            "headers": {
+              "PAYMENT-RESPONSE": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present when the request was paid with x402: base64-encoded settlement (transaction hash)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "451": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Over the free per-minute limit. The PAYMENT-REQUIRED header (base64 JSON) holds the x402 price; retry with a PAYMENT-SIGNATURE header to pay for this request.",
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Base64-encoded x402 PaymentRequired object."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "x402": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "x402": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "PAYMENT-SIGNATURE",
+        "description": "Optional. Only needed past the free per-minute limit: a base64-encoded x402 v2 PaymentPayload (scheme exact, network eip155:4663, USDG 0x5fc5360d0400a0fd4f2af552add042d716f1d168, EIP-712 domain name \"Global Dollar\" version \"1\"). See https://github.com/x402-foundation/x402."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "description": "Send with the account's wallet on chain 4663.",
+        "properties": {
+          "to": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "data": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "Hex wei"
+          },
+          "gas": {
+            "type": "string",
+            "description": "Hex gas limit"
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string"
+          },
+          "amountIn": {
+            "type": "string"
+          },
+          "amountOut": {
+            "type": "string"
+          },
+          "feeEth": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "quotedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "priceUsd": {
+            "type": "number"
+          },
+          "change24h": {
+            "type": "number"
+          },
+          "liquidity": {
+            "type": "number"
+          },
+          "volume24h": {
+            "type": "number"
+          }
+        }
+      },
+      "Market": {
+        "type": "object",
+        "properties": {
+          "updatedAt": {
+            "type": "string"
+          },
+          "ethUsd": {
+            "type": "number"
+          },
+          "paybacks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Live USD price of each payback stock"
+          },
+          "stocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            }
+          },
+          "trending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            }
+          },
+          "fresh": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Token"
+            }
+          }
+        }
+      },
+      "PaymentRequired": {
+        "type": "object",
+        "description": "x402 v2 PaymentRequired. `error` is a readable message.",
+        "properties": {
+          "x402Version": {
+            "const": 2
+          },
+          "error": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "object"
+          },
+          "accepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scheme": {
+                  "const": "exact"
+                },
+                "network": {
+                  "const": "eip155:4663"
+                },
+                "amount": {
+                  "type": "string",
+                  "description": "USDG base units (6 decimals)"
+                },
+                "asset": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-fA-F]{40}$"
+                },
+                "payTo": {
+                  "type": "string",
+                  "pattern": "^0x[0-9a-fA-F]{40}$"
+                },
+                "maxTimeoutSeconds": {
+                  "type": "integer"
+                },
+                "extra": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
