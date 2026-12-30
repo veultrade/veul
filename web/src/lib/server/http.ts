@@ -52,21 +52,50 @@ export function sameSecret(a: string, b: string) {
   return diff === 0;
 }
 
+/** Same numbers as the bindings in wrangler.jsonc ("ratelimits"). */
+const LIMITS = { API_LIMIT: 120, RPC_LIMIT: 300 } as const;
+const PERIOD_SECONDS = 60;
+
+/** The RateLimiter Durable Object (worker/rate-limiter.ts), as far as this file uses it. */
+type StrictLimiter = {
+  idFromName(name: string): unknown;
+  get(id: unknown): { hit(name: string, limit: number, periodSeconds: number): Promise<boolean> };
+};
+
 /**
- * Per-IP rate limit for a public route (2026-11-26 review). Returns a 429 response when the caller is over the
- * limit, otherwise null. Without the binding (local dev) nothing is limited.
+ * Exact per-IP count in one Durable Object per IP. If the object cannot be reached, the request is allowed (the
+ * binding already passed it), except when the object reports it is overloaded: that only happens to one IP's
+ * object under a flood from that IP, so the flood is refused.
+ */
+async function strictHit(strict: StrictLimiter, ip: string, which: keyof typeof LIMITS): Promise<boolean> {
+  try {
+    return await strict.get(strict.idFromName(ip)).hit(which, LIMITS[which], PERIOD_SECONDS);
+  } catch (error) {
+    const overloaded = error instanceof Error && /overloaded/i.test(error.message);
+    if (!overloaded) console.error("rate limiter unavailable", error instanceof Error ? error.message : error);
+    return !overloaded;
+  }
+}
+
+/**
+ * Per-IP rate limit for a public route (2026-11-26 review; strict since 2026-12-30). Returns a 429 response when
+ * the caller is over the limit, otherwise null. Without the bindings (next dev) nothing is limited.
  *
  * On the API limit, a caller over the limit may pay for the request with x402 (lib/server/x402.ts): the 402 answer
  * carries the price in a PAYMENT-REQUIRED header, and a retry with a PAYMENT-SIGNATURE header is settled and then
  * served. The body keeps the plain `error` message, so the app shows the same text as before.
  */
 export async function rateLimited(request: Request, which: "RPC_LIMIT" | "API_LIMIT" = "API_LIMIT"): Promise<Response | null> {
-  const limiter = (await serverEnv())[which];
+  const env = await serverEnv();
+  const limiter = env[which];
+  const strict = env.RATE_LIMITER as StrictLimiter | undefined;
   // Development only: the x-veul-limit-test header acts as if the caller were over the limit, to try x402 locally.
   const forceOver = process.env.NODE_ENV === "development" && Boolean(request.headers.get("x-veul-limit-test"));
-  if (!limiter && !forceOver) return null;
+  if (!limiter && !strict && !forceOver) return null;
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const { success } = forceOver || !limiter ? { success: false } : await limiter.limit({ key: ip });
+  // The binding is a cheap local first check: when it already says no, the Durable Object is not asked.
+  let success = forceOver ? false : limiter ? (await limiter.limit({ key: ip })).success : true;
+  if (success && strict) success = await strictHit(strict, ip, which);
   if (success) return null;
   const message = "Too many requests. Wait a minute and try again.";
   const config = which === "API_LIMIT" ? await x402Config() : null;

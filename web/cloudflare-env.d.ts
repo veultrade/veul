@@ -14,6 +14,8 @@ interface CloudflareEnv {
   CLAIMS_TOKEN?: string;
   /** Wallet that receives the 0.5% fee. Real swaps stay off until it is set. */
   FEE_WALLET?: string;
+  /** Strict per-IP rate limiter (worker/rate-limiter.ts), one Durable Object per IP. */
+  RATE_LIMITER?: DurableObjectNamespace;
   /** Wallet that receives x402 payments for API requests past the free limit. Defaults to FEE_WALLET. */
   X402_PAY_TO?: string;
   /** Price of one paid API request in USDG (default "0.01"). */
